@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Search, Printer, Edit3, Calendar, MapPin, RefreshCw } from 'lucide-react';
+import { Search, Printer, Edit3, Calendar, MapPin, RefreshCw, Trash2 } from 'lucide-react';
 
 interface StaffHistoryTabProps {
   user: any;
@@ -32,6 +32,23 @@ export default function StaffHistoryTab({
         }
       })
       .finally(() => setIsLoading(false));
+  };
+
+  const handleDeleteReport = async (id: string) => {
+    if (!confirm(isBn ? 'আপনি কি নিশ্চিতভাবে এই শীটটি ডাটাবেজ থেকে মুছে ফেলতে চান?' : 'Are you sure you want to permanently delete this file from the database?')) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/reports/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) {
+        setReports((prev) => prev.filter((r) => r._id !== id));
+      } else {
+        alert(data.message || 'Failed to delete');
+      }
+    } catch {
+      alert('Error deleting file from database');
+    }
   };
 
   useEffect(() => {
@@ -149,6 +166,20 @@ export default function StaffHistoryTab({
                           onClick={() => onPrintReport(r)}
                         >
                           <Printer size={13} /> {isBn ? 'প্রিন্ট' : 'Print'}
+                        </button>
+                        <button
+                          className="btn btn-sm"
+                          style={{
+                            padding: '6px 10px',
+                            fontSize: '12px',
+                            background: 'rgba(244, 63, 94, 0.1)',
+                            color: 'var(--danger)',
+                            border: '1px solid rgba(244, 63, 94, 0.25)',
+                          }}
+                          onClick={() => handleDeleteReport(r._id)}
+                          title="Delete from database"
+                        >
+                          <Trash2 size={13} />
                         </button>
                       </div>
                     </td>

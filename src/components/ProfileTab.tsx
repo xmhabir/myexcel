@@ -192,7 +192,7 @@ export default function ProfileTab({ user, lang, onProfileUpdated }: ProfileTabP
                   bottom: '4px',
                   right: '4px',
                   background: 'var(--accent)',
-                  color: '#020617',
+                  color: 'var(--bg-primary)',
                   borderRadius: '50%',
                   width: '34px',
                   height: '34px',

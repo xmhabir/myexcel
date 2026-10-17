@@ -19,6 +19,7 @@ import {
   Edit3,
   Printer,
   Plus,
+  Loader2,
 } from 'lucide-react';
 
 interface AdminTabProps {
@@ -36,6 +37,7 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
   const [masterReports, setMasterReports] = useState<any[]>([]);
   const [staffList, setStaffList] = useState<any[]>([]);
   const [counters, setCounters] = useState<string[]>([]);
+  const [isLoadingStaff, setIsLoadingStaff] = useState<boolean>(true);
 
   // Filter states
   const [filterDate, setFilterDate] = useState<string>('');
@@ -58,27 +60,40 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
 
   // Fetch initial data
   const loadData = async () => {
+    setIsLoadingStaff(true);
     try {
       // 1. Analytics
-      const aRes = await fetch('/api/analytics');
-      const aData = await aRes.json();
-      if (aData.success) setAnalytics(aData.analytics);
+      fetch('/api/analytics')
+        .then((r) => r.json())
+        .then((aData) => { if (aData?.success) setAnalytics(aData.analytics); })
+        .catch(() => {});
 
       // 2. Staff List
-      const uRes = await fetch('/api/admin/users');
-      const uData = await uRes.json();
-      if (uData.success) setStaffList(uData.users);
+      const uRes = await fetch('/api/admin/users').catch(() => null);
+      if (uRes) {
+        const uData = await uRes.json().catch(() => null);
+        if (uData?.success && uData.users) {
+          setStaffList(uData.users);
+        }
+      }
 
       // 3. Counters
-      const cRes = await fetch('/api/counters');
-      const cData = await cRes.json();
-      if (cData.success && cData.counters) {
-        setCounters(cData.counters.map((c: any) => c.name));
-      }
+      fetch('/api/counters')
+        .then((r) => r.json())
+        .then((cData) => {
+          if (cData?.success && cData.counters) {
+            setCounters(cData.counters.map((c: any) => c.name));
+          }
+        })
+        .catch(() => {});
 
       // 4. Reports
       loadReports();
-    } catch {}
+    } catch (err) {
+      console.error('Error loading admin data:', err);
+    } finally {
+      setIsLoadingStaff(false);
+    }
   };
 
   const loadReports = async () => {
@@ -279,7 +294,7 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Transport_ERP_Reports_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `My_Excel_Reports_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -484,9 +499,28 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
             </h3>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {staffList
-                .filter((s) => s.role !== 'admin')
-                .map((staff) => {
+              {isLoadingStaff ? (
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '50px 20px', gap: '14px' }}>
+                  <Loader2 className="spinner-icon" size={32} strokeWidth={2.6} color="var(--text-main)" />
+                  <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-muted)' }}>
+                    {isBn ? 'কর্মচারীদের তথ্য লোড হচ্ছে...' : 'Loading Staff Management Console...'}
+                  </span>
+                </div>
+              ) : staffList.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
+                  <Users size={36} style={{ margin: '0 auto 12px', opacity: 0.35 }} />
+                  <p style={{ fontWeight: '800', fontSize: '14px', color: 'var(--text-main)' }}>
+                    {isBn ? 'কোনো কর্মচারী পাওয়া যায়নি' : 'No Staff Members Registered'}
+                  </p>
+                  <p style={{ fontSize: '12px', color: 'var(--text-faint)', marginTop: '4px' }}>
+                    {isBn ? 'নতুন কর্মচারী যোগ করতে ডান পাশের ফর্ম ব্যবহার করুন' : 'Use the form on the right to register a new employee.'}
+                  </p>
+                </div>
+              ) : (
+                (staffList.filter((s) => s.role !== 'admin').length > 0
+                  ? staffList.filter((s) => s.role !== 'admin')
+                  : staffList
+                ).map((staff) => {
                   const edits = staffEdits[staff._id] || {};
                   const currentStatus = edits.status !== undefined ? edits.status : staff.status;
                   const currentName = edits.fullName !== undefined ? edits.fullName : staff.fullName;
@@ -537,7 +571,7 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
                           }}
                         />
                         <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--accent)', display: 'block', marginTop: '4px' }}>
-                          STAFF
+                          {staff.role === 'admin' ? 'ADMIN' : 'STAFF'}
                         </span>
                       </div>
 
@@ -621,7 +655,8 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
                       </div>
                     </div>
                   );
-                })}
+                })
+              )}
             </div>
           </div>
         </div>

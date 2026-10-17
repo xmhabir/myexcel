@@ -46,7 +46,7 @@ export async function GET() {
       createdStaff = true;
     }
 
-    // Default counters
+    // Default counters in a single bulk query
     const defaultCounters = [
       'Gulistan BRTC CBS 01',
       'Gulistan BRTC CBS 02',
@@ -58,13 +58,14 @@ export async function GET() {
       'Sayedabad South Gate 02',
     ];
 
+    const existingCounters = await Counter.find({ name: { $in: defaultCounters } }).select('name').lean();
+    const existingNames = new Set(existingCounters.map((c) => c.name));
+    const missingCounters = defaultCounters.filter((name) => !existingNames.has(name));
+
     let addedCounters = 0;
-    for (const name of defaultCounters) {
-      const exists = await Counter.findOne({ name });
-      if (!exists) {
-        await Counter.create({ name, isActive: true });
-        addedCounters++;
-      }
+    if (missingCounters.length > 0) {
+      await Counter.insertMany(missingCounters.map((name) => ({ name, isActive: true })));
+      addedCounters = missingCounters.length;
     }
 
     return NextResponse.json({

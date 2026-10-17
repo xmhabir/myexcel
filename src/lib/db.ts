@@ -24,15 +24,23 @@ if (!global.mongooseCache) {
 }
 
 export async function connectDB() {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose;
+  }
+
   if (cached.conn) {
     return cached.conn;
   }
 
   if (!cached.promise) {
     const opts = {
-      bufferCommands: false,
-      serverSelectionTimeoutMS: 2500, // Fail fast in 2.5s instead of hanging 10-30s
-      connectTimeoutMS: 2500,
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 10000,
+      socketTimeoutMS: 45000,
+      maxPoolSize: 10,
+      minPoolSize: 2,
+      maxIdleTimeMS: 60000,
+      family: 4, // Force IPv4 on Windows to avoid dual-stack DNS delays
     };
 
     cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongooseInstance) => {

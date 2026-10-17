@@ -28,6 +28,7 @@ export interface IReport extends Document {
   deposit: number;
   costs: ICostItem[];
   prevAmounts: IPrevItem[];
+  loanGiven?: IPrevItem[];
   noteData: Record<string, number>;
   createdAt: Date;
   updatedAt: Date;
@@ -57,6 +58,12 @@ const ReportSchema: Schema = new Schema(
       },
     ],
     prevAmounts: [
+      {
+        d: { type: String, default: '' },
+        r: { type: Number, default: 0 },
+      },
+    ],
+    loanGiven: [
       {
         d: { type: String, default: '' },
         r: { type: Number, default: 0 },

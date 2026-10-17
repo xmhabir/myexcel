@@ -11,7 +11,26 @@ export async function GET() {
     }
 
     await connectDB();
-    const users = await User.find({}).select('-password').sort({ createdAt: -1 });
+    let users = await User.find({}).select('-password').sort({ createdAt: -1 });
+
+    // Ensure at least one staff employee exists so admin console is never empty
+    const hasStaff = users.some((u) => u.role !== 'admin');
+    if (!hasStaff) {
+      const staffPass = await hashPassword('staff123');
+      await User.create({
+        fullName: 'Md. Tariqul Islam',
+        username: 'staff',
+        email: 'staff@goldenline.com',
+        password: staffPass,
+        role: 'staff',
+        position: 'Senior Cashier & Shift In-Charge',
+        counterLoc: 'Gulistan BRTC CBS 01',
+        status: 'On',
+        photoURL: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
+      });
+      users = await User.find({}).select('-password').sort({ createdAt: -1 });
+    }
+
     return NextResponse.json({ success: true, users });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Bus, Lock, AtSign, ArrowRight, ShieldCheck, UserCheck, Sparkles, User } from 'lucide-react';
+import { FileSpreadsheet, Lock, AtSign, ArrowRight, User, Loader2 } from 'lucide-react';
 
 interface LoginModalProps {
   onSuccess: (user: any) => void;
@@ -17,21 +17,17 @@ export default function LoginModal({ onSuccess, lang }: LoginModalProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleLogin = async (e?: React.FormEvent, customId?: string, customPass?: string) => {
+  const handleLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (isLoading) return;
     setErrorMsg(null);
     setIsLoading(true);
 
-    const loginId = customId ?? identifier;
-    const loginPass = customPass ?? password;
-
     try {
-      await fetch('/api/seed').catch(() => {});
-
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: loginId, password: loginPass }),
+        body: JSON.stringify({ identifier, password }),
       });
 
       const data = await res.json();
@@ -47,12 +43,6 @@ export default function LoginModal({ onSuccess, lang }: LoginModalProps) {
     }
   };
 
-  const fillAndLogin = (id: string, p: string) => {
-    setIdentifier(id);
-    setPassword(p);
-    handleLogin(undefined, id, p);
-  };
-
   return (
     <div
       style={{
@@ -62,7 +52,7 @@ export default function LoginModal({ onSuccess, lang }: LoginModalProps) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'radial-gradient(circle at center, #111827 0%, #030712 100%)',
+        background: 'radial-gradient(circle at center, #141416 0%, #0a0a0a 100%)',
         padding: '20px',
       }}
     >
@@ -75,35 +65,68 @@ export default function LoginModal({ onSuccess, lang }: LoginModalProps) {
           width: '100%',
           maxWidth: '430px',
           padding: '40px 32px',
-          boxShadow: '0 30px 60px -15px rgba(0, 0, 0, 0.9), 0 0 40px rgba(56, 189, 248, 0.25)',
-          border: '1px solid rgba(56, 189, 248, 0.35)',
+          boxShadow: '0 30px 60px -15px rgba(0, 0, 0, 0.9), 0 0 40px rgba(255, 255, 255, 0.05)',
+          border: '1px solid var(--border-hover)',
           textAlign: 'center',
+          position: 'relative',
+          overflow: 'hidden',
         }}
       >
+        {/* Animated Top Loading Bar */}
+        {isLoading && (
+          <div className="login-loading-bar-track">
+            <div className="login-loading-bar-thumb" />
+          </div>
+        )}
+
         {/* Brand Icon */}
         <div
           style={{
             width: '64px',
             height: '64px',
             borderRadius: '18px',
-            background: 'linear-gradient(135deg, var(--accent) 0%, #0284c7 100%)',
+            background: 'var(--text-main)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             margin: '0 auto 18px',
-            color: '#020617',
+            color: 'var(--bg-primary)',
             boxShadow: '0 0 30px var(--accent-glow)',
           }}
         >
-          <Bus size={34} strokeWidth={2.5} />
+          <FileSpreadsheet size={34} strokeWidth={2.5} />
         </div>
 
         <h1 style={{ fontSize: '26px', fontWeight: '900', letterSpacing: '0.5px', color: 'var(--accent)' }}>
-          TRANSPORT ERP
+          My Excel
         </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginBottom: '26px' }}>
-          Karim Group • Enterprise Network 2026
+        <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginBottom: isLoading ? '16px' : '26px' }}>
+          Smart Workspace
         </p>
+
+        {/* Expandable Top Loading Space & Status */}
+        <div
+          style={{
+            maxHeight: isLoading ? '54px' : '0px',
+            opacity: isLoading ? 1 : 0,
+            overflow: 'hidden',
+            transition: 'max-height 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, margin 0.2s ease',
+            marginBottom: isLoading ? '18px' : '0px',
+            borderRadius: '12px',
+            background: 'rgba(255, 255, 255, 0.06)',
+            border: isLoading ? '1px solid var(--border-hover)' : 'none',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '10px',
+            padding: isLoading ? '11px 16px' : '0px',
+          }}
+        >
+          <Loader2 className="spinner-icon" size={17} strokeWidth={2.8} color="var(--text-main)" />
+          <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-main)' }}>
+            {isBn ? 'লগইন যাচাই হচ্ছে... অপেক্ষা করুন' : 'Verifying Credentials... Please wait'}
+          </span>
+        </div>
 
         {errorMsg && (
           <motion.div
@@ -137,8 +160,9 @@ export default function LoginModal({ onSuccess, lang }: LoginModalProps) {
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               required
+              disabled={isLoading}
               autoComplete="username"
-              style={{ paddingLeft: '44px' }}
+              style={{ paddingLeft: '44px', opacity: isLoading ? 0.7 : 1 }}
             />
           </div>
 
@@ -154,8 +178,9 @@ export default function LoginModal({ onSuccess, lang }: LoginModalProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              disabled={isLoading}
               autoComplete="current-password"
-              style={{ paddingLeft: '44px' }}
+              style={{ paddingLeft: '44px', opacity: isLoading ? 0.7 : 1 }}
             />
           </div>
 
@@ -163,56 +188,37 @@ export default function LoginModal({ onSuccess, lang }: LoginModalProps) {
           <p style={{ fontSize: '11px', color: 'var(--text-faint)', margin: '-6px 0 0', textAlign: 'left' }}>
             <AtSign size={11} style={{ display: 'inline', marginRight: '4px', verticalAlign: 'middle' }} />
             {isBn
-              ? 'ইউজারনেম (যেমন: admin) অথবা ইমেইল ব্যবহার করুন'
-              : 'Use your username (e.g. admin) or full email address'}
+              ? 'ইউজারনেম অথবা ইমেইল ব্যবহার করুন'
+              : 'Use your username or full email address'}
           </p>
 
           <button
             type="submit"
             className="btn btn-primary"
-            style={{ padding: '14px', fontSize: '15px', marginTop: '6px' }}
+            style={{
+              padding: '14px',
+              fontSize: '15px',
+              marginTop: '6px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+            }}
             disabled={isLoading}
           >
-            {isLoading
-              ? isBn
-                ? 'লগইন যাচাই হচ্ছে...'
-                : 'Verifying Session...'
-              : isBn
-              ? 'নিরাপদ লগইন'
-              : 'SECURE LOGIN'}
-            <ArrowRight size={16} />
+            {isLoading ? (
+              <>
+                <Loader2 className="spinner-icon" size={17} strokeWidth={2.8} />
+                <span>{isBn ? 'লগইন যাচাই হচ্ছে...' : 'Verifying Session...'}</span>
+              </>
+            ) : (
+              <>
+                <span>{isBn ? 'নিরাপদ লগইন' : 'SECURE LOGIN'}</span>
+                <ArrowRight size={16} />
+              </>
+            )}
           </button>
         </form>
-
-        {/* Quick Demo Credentials */}
-        <div style={{ marginTop: '26px', borderTop: '1px solid var(--border-subtle)', paddingTop: '18px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', color: 'var(--text-faint)', fontSize: '12px', fontWeight: '700', marginBottom: '8px' }}>
-            <Sparkles size={14} color="var(--accent)" />
-            <span>{isBn ? 'এক-ক্লিকে তাৎক্ষণিক ডেমো লগইন:' : 'Instant 1-Click Demo Access:'}</span>
-          </div>
-
-          {/* Show demo credentials */}
-          <div style={{ fontSize: '11px', color: 'var(--text-faint)', marginBottom: '10px', fontFamily: 'var(--font-mono)' }}>
-            admin / admin123 &nbsp;•&nbsp; staff / staff123
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            <button
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: '12px', padding: '9px 12px' }}
-              onClick={() => fillAndLogin('admin', 'admin123')}
-            >
-              <ShieldCheck size={15} color="var(--accent)" /> Admin Demo
-            </button>
-            <button
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: '12px', padding: '9px 12px' }}
-              onClick={() => fillAndLogin('staff', 'staff123')}
-            >
-              <UserCheck size={15} color="var(--success)" /> Staff Demo
-            </button>
-          </div>
-        </div>
       </motion.div>
     </div>
   );

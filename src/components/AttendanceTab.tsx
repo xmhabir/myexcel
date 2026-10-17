@@ -98,7 +98,7 @@ export default function AttendanceTab({ user, lang }: AttendanceTabProps) {
 
       {/* Check-in Action Card */}
       <div className="glass-card" style={{ textAlign: 'center', padding: '36px 24px' }}>
-        <div style={{ width: '70px', height: '70px', borderRadius: '50%', background: 'rgba(56, 189, 248, 0.15)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+        <div style={{ width: '70px', height: '70px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.08)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
           <Clock size={36} />
         </div>
 

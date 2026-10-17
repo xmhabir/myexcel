@@ -12,13 +12,14 @@ import {
   Sun,
   Moon,
   Globe,
-  Bus,
 } from 'lucide-react';
 
 interface NavbarProps {
   user: any;
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  onLastOpen: () => void;
+  onNewSheet?: () => void;
   lang: 'en' | 'bn';
   toggleLanguage: () => void;
   theme: 'dark' | 'light';
@@ -30,6 +31,8 @@ export default function Navbar({
   user,
   activeTab,
   setActiveTab,
+  onLastOpen,
+  onNewSheet,
   lang,
   toggleLanguage,
   theme,
@@ -45,12 +48,14 @@ export default function Navbar({
       labelEn: 'DASHBOARD',
       labelBn: 'ড্যাশবোর্ড',
       icon: <LayoutDashboard size={15} />,
+      onClick: () => setActiveTab('home'),
     },
     {
-      id: 'create',
-      labelEn: 'MAIN SHEET',
-      labelBn: 'প্রধান পাতা',
+      id: 'lastOpen',
+      labelEn: 'LAST OPEN',
+      labelBn: 'সর্বশেষ খোলা',
       icon: <FileSpreadsheet size={15} />,
+      onClick: onLastOpen,
     },
     ...(user?.role === 'admin'
       ? [
@@ -59,6 +64,7 @@ export default function Navbar({
             labelEn: 'ADMIN CONSOLE',
             labelBn: 'অ্যাডমিন',
             icon: <ShieldCheck size={15} />,
+            onClick: () => setActiveTab('adminPanel'),
           },
         ]
       : []),
@@ -67,12 +73,14 @@ export default function Navbar({
       labelEn: 'HISTORY',
       labelBn: 'ইতিহাস',
       icon: <History size={15} />,
+      onClick: () => setActiveTab('staffHistoryPage'),
     },
     {
       id: 'profilePage',
       labelEn: 'PROFILE',
       labelBn: 'প্রোফাইল',
       icon: <UserCircle size={15} />,
+      onClick: () => setActiveTab('profilePage'),
     },
   ];
 
@@ -102,36 +110,28 @@ export default function Navbar({
       >
         {/* Brand Identity */}
         <div
-          style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}
+          style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}
           onClick={() => setActiveTab('home')}
         >
           <div
             style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '12px',
-              background: 'linear-gradient(135deg, var(--accent) 0%, #0284c7 100%)',
+              width: '38px',
+              height: '38px',
+              borderRadius: '11px',
+              background: 'var(--text-main)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#ffffff',
+              color: 'var(--bg-primary)',
               boxShadow: '0 4px 14px var(--accent-glow)',
             }}
           >
-            <Bus size={22} strokeWidth={2.5} />
+            <FileSpreadsheet size={20} strokeWidth={2.5} />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '17px', fontWeight: '900', letterSpacing: '0.5px', color: 'var(--accent)' }}>
-                TRANSPORT
-              </span>
-              <span className="badge badge-accent" style={{ fontSize: '9px', padding: '2px 7px' }}>
-                ERP 2026
-              </span>
-            </div>
-            <small style={{ color: 'var(--text-faint)', fontSize: '11px', display: 'block', lineHeight: 1 }}>
-              Karim Group Transport Network
-            </small>
+            <span style={{ fontSize: '18px', fontWeight: '900', letterSpacing: '0.3px', color: 'var(--accent)' }}>
+              My Excel
+            </span>
           </div>
         </div>
 
@@ -142,7 +142,7 @@ export default function Navbar({
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
+                onClick={item.onClick}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -158,11 +158,11 @@ export default function Navbar({
                     ? 'var(--accent)'
                     : 'transparent',
                   color: isActive
-                    ? isDark ? '#020617' : '#ffffff'
+                    ? 'var(--bg-primary)'
                     : 'var(--text-muted)',
                   cursor: 'pointer',
                   boxShadow: isActive ? '0 2px 12px var(--accent-glow)' : 'none',
-                  transition: 'background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease',
+                  transition: 'all 0.15s ease',
                 }}
               >
                 {item.icon}
@@ -191,7 +191,7 @@ export default function Navbar({
             style={{ borderRadius: '9999px', padding: '6px 11px' }}
             title="Toggle Light / Dark mode"
           >
-            {isDark ? <Sun size={15} color="#f59e0b" /> : <Moon size={15} color="#6366f1" />}
+            {isDark ? <Sun size={15} color="var(--text-main)" /> : <Moon size={15} color="var(--text-main)" />}
           </button>
 
           {/* User Mini Avatar with Status Dot */}

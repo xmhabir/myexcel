@@ -9,6 +9,7 @@ export interface IDraft extends Document {
   cash?: string;
   costs: Array<{ coachNo?: string; d: string; q: string; r: string }>;
   prevAmounts: Array<{ d: string; r: string }>;
+  loanGiven?: Array<{ d: string; r: string }>;
   noteData: Record<string, string>;
   updatedAt: Date;
 }
@@ -23,6 +24,7 @@ const DraftSchema: Schema = new Schema(
     cash: { type: String, default: '' },
     costs: { type: Array, default: [] },
     prevAmounts: { type: Array, default: [] },
+    loanGiven: { type: Array, default: [] },
     noteData: { type: Schema.Types.Mixed, default: {} },
   },
   { timestamps: true }

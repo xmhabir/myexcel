@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser, hashPassword } from '@/lib/auth';
+import { getSessionUser, hashPassword, signToken } from '@/lib/auth';
 import { connectDB } from '@/lib/db';
 import User from '@/models/User';
+import Report from '@/models/Report';
 
 export async function PUT(req: Request) {
   try {
@@ -50,12 +51,16 @@ export async function PUT(req: Request) {
       updateData.password = await hashPassword(password.trim());
     }
 
-
     const updatedUser = await User.findByIdAndUpdate(session.uid, updateData, { new: true }).select(
       '-password'
     );
 
-    return NextResponse.json({
+    // Synchronize full name across existing reports
+    if (fullName) {
+      await Report.updateMany({ uid: session.uid }, { $set: { manager: fullName.trim() } });
+    }
+
+    const response = NextResponse.json({
       success: true,
       message: 'Profile updated successfully',
       user: {
@@ -70,6 +75,25 @@ export async function PUT(req: Request) {
         status: updatedUser!.status,
       },
     });
+
+    // Refresh JWT token with updated full name
+    const newToken = signToken({
+      uid: updatedUser!._id.toString(),
+      email: updatedUser!.email,
+      role: updatedUser!.role,
+      fullName: updatedUser!.fullName,
+      counterLoc: updatedUser!.counterLoc,
+    });
+
+    response.cookies.set('auth_token', newToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60,
+    });
+
+    return response;
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }

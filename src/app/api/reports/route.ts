@@ -3,6 +3,41 @@ import { getSessionUser } from '@/lib/auth';
 import { connectDB } from '@/lib/db';
 import Report from '@/models/Report';
 
+// Helper to automatically keep at most 7 reports in the database
+export async function enforceMaxReports(uid?: string) {
+  try {
+    await connectDB();
+
+    // 1. Enforce globally across the database so total documents never exceed 7
+    const allReports = await Report.find({})
+      .sort({ _id: -1 })
+      .select('_id')
+      .lean();
+
+    if (allReports.length > 7) {
+      const toDeleteIds = allReports.slice(7).map((r) => r._id);
+      const res = await Report.deleteMany({ _id: { $in: toDeleteIds } });
+      console.log(`[DB Auto-Prune] Deleted ${res.deletedCount} old files from DB. Exactly 7 files kept.`);
+    }
+
+    // 2. Also enforce per user if uid provided
+    if (uid) {
+      const userReports = await Report.find({ uid })
+        .sort({ _id: -1 })
+        .select('_id')
+        .lean();
+
+      if (userReports.length > 7) {
+        const toDeleteIds = userReports.slice(7).map((r) => r._id);
+        const res = await Report.deleteMany({ _id: { $in: toDeleteIds } });
+        console.log(`[User Auto-Prune] Deleted ${res.deletedCount} old user files. Exactly 7 files kept.`);
+      }
+    }
+  } catch (err) {
+    console.error('Error enforcing max 7 reports in db:', err);
+  }
+}
+
 export async function GET(req: Request) {
   try {
     const session = await getSessionUser();
@@ -16,6 +51,7 @@ export async function GET(req: Request) {
     const scope = searchParams.get('scope'); // 'my' | 'admin'
 
     await connectDB();
+
     const query: any = {};
 
     if (session.role !== 'admin' || scope === 'my') {
@@ -30,7 +66,7 @@ export async function GET(req: Request) {
       query.date = date;
     }
 
-    const reports = await Report.find(query).sort({ date: -1, sheetTS: -1 }).limit(100);
+    const reports = await Report.find(query).sort({ date: -1, sheetTS: -1 }).limit(7).lean();
 
     return NextResponse.json({ success: true, reports });
   } catch (error: any) {
@@ -57,10 +93,18 @@ export async function POST(req: Request) {
     const sales = Number(data.sales) || 0;
     const costs = Array.isArray(data.costs) ? data.costs : [];
     const prevAmounts = Array.isArray(data.prevAmounts) ? data.prevAmounts : [];
+    const loanGiven = Array.isArray(data.loanGiven) ? data.loanGiven : [];
 
     let totalPrev = 0;
     prevAmounts.forEach((p: any) => {
-      totalPrev += Number(p.r) || 0;
+      const r = Number(p.r) || (String(p.d || '').trim().match(/^-?[0-9]+(\.[0-9]+)?$/) ? Number(p.d) : 0);
+      totalPrev += r;
+    });
+
+    let totalLoanGiven = 0;
+    loanGiven.forEach((l: any) => {
+      const r = Number(l.r) || (String(l.d || '').trim().match(/^-?[0-9]+(\.[0-9]+)?$/) ? Number(l.d) : 0);
+      totalLoanGiven += r;
     });
 
     let totalCost = 0;
@@ -71,7 +115,7 @@ export async function POST(req: Request) {
     const noteData = data.noteData || {};
 
     const useable = sales + totalPrev;
-    const deposit = useable - totalCost;
+    const deposit = useable - totalCost - totalLoanGiven;
 
     // Main Cash is independent of Note Calculator (Note Calculator is just a desk tool)
     const mainCash =
@@ -96,8 +140,12 @@ export async function POST(req: Request) {
       deposit,
       costs,
       prevAmounts,
+      loanGiven,
       noteData,
     });
+
+    // Automatically enforce 7-file maximum limit in database
+    await enforceMaxReports(session.uid);
 
     return NextResponse.json({ success: true, report, message: 'Statement saved successfully' });
   } catch (error: any) {

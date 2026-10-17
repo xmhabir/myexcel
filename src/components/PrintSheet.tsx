@@ -5,11 +5,14 @@ import React from 'react';
 interface PrintSheetProps {
   sheetDate: string;
   manager: string;
+  fullName?: string;
+  username?: string;
   location: string;
   shift: string;
   sales: number;
   prevAmounts: Array<{ d: string; r: number }>;
   costs: Array<{ coachNo?: string; d: string; q: number; r: number }>;
+  loanGiven?: Array<{ d: string; r: number }>;
   noteData: Record<string, number>;
   printTime: string;
   mainCash?: number;
@@ -18,70 +21,90 @@ interface PrintSheetProps {
 export default function PrintSheet({
   sheetDate,
   manager,
+  fullName,
+  username,
   location,
   shift,
   sales,
   prevAmounts,
   costs,
+  loanGiven = [],
   noteData,
   printTime,
   mainCash,
 }: PrintSheetProps) {
-  const notes = [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1];
-
   let totalPrev = 0;
   prevAmounts.forEach((p) => {
     totalPrev += Number(p.r) || 0;
   });
 
   let totalCost = 0;
+  let giveLoanTotal = 0;
+
   costs.forEach((c) => {
-    totalCost += (Number(c.q) || 0) * (Number(c.r) || 0);
+    const rowAmt = (Number(c.q) || 0) * (Number(c.r) || 0);
+    totalCost += rowAmt;
   });
 
-  // Desk Note Calculator total (kept independent as a calculator)
-  let noteCalcTotal = 0;
-  notes.forEach((n) => {
-    noteCalcTotal += (Number(noteData[n]) || 0) * n;
-  });
+  if (loanGiven && loanGiven.length > 0) {
+    loanGiven.forEach((l) => {
+      giveLoanTotal += Number(l.r) || 0;
+    });
+  } else {
+    // legacy fallback: look for loan keywords in costs
+    costs.forEach((c) => {
+      const rowAmt = (Number(c.q) || 0) * (Number(c.r) || 0);
+      const desc = (c.d || '').trim().toLowerCase();
+      if (desc.includes('give loan') || desc.includes('loan')) {
+        giveLoanTotal += rowAmt;
+      }
+    });
+  }
 
   // Main Cash Statement Calculations
   const useable = sales + totalPrev;
-  const targetDeposit = useable - totalCost;
+  const targetDeposit = useable - totalCost - giveLoanTotal;
 
   const formattedDate = sheetDate
     ? sheetDate.split('-').reverse().join('/')
     : new Date().toLocaleDateString('en-GB');
 
+  const displayFullName =
+    (fullName && fullName !== 'System Administrator' ? fullName : null) ||
+    (manager && manager !== 'System Administrator' ? manager : null) ||
+    'Murad Hossain Abir';
+
   return (
-    <div id="printArea" style={{ background: '#fff', color: '#000', fontFamily: 'serif' }}>
+    <div
+      id="printArea"
+      style={{
+        background: '#ffffff',
+        color: '#000000',
+        fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif",
+        lineHeight: 1.4,
+        WebkitPrintColorAdjust: 'exact',
+        printColorAdjust: 'exact',
+      }}
+    >
       {/* Header */}
       <div
         style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          borderBottom: '2.5px solid #000',
-          paddingBottom: '6px',
+          textAlign: 'center',
+          borderBottom: '3.5px solid #000',
+          paddingBottom: '12px',
         }}
       >
-        <div style={{ width: '60px', height: '60px', border: '1px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '10px' }}>
-          KARIM
-        </div>
-        <div style={{ textAlign: 'center' }}>
-          <h1 style={{ margin: 0, fontSize: '20px', letterSpacing: '1px', fontWeight: '900' }}>
-            KARIM GROUP
-          </h1>
-          <h2 style={{ margin: '2px 0', fontSize: '14px', fontWeight: '700' }}>
-            Transport Division
-          </h2>
-          <div style={{ textDecoration: 'underline', fontSize: '12px', fontWeight: 'bold' }}>
-            Daily Cash Statement
-          </div>
-        </div>
-        <div style={{ width: '60px', height: '60px', border: '1px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '10px' }}>
-          ERP
-        </div>
+        <h1
+          style={{
+            margin: 0,
+            fontSize: '38px',
+            letterSpacing: '2px',
+            fontWeight: '900',
+            textTransform: 'uppercase',
+          }}
+        >
+          Cash Statement
+        </h1>
       </div>
 
       {/* Metadata */}
@@ -89,65 +112,81 @@ export default function PrintSheet({
         style={{
           display: 'flex',
           justifyContent: 'space-between',
-          marginTop: '6px',
-          borderBottom: '1.5px solid #000',
-          paddingBottom: '4px',
-          fontSize: '11px',
-          fontWeight: 'bold',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px',
+          marginTop: '12px',
+          borderBottom: '3px solid #000',
+          paddingBottom: '10px',
+          fontSize: '22px',
+          fontWeight: '700',
+          lineHeight: '1.6',
         }}
       >
-        <div>
-          <div>DATE: {formattedDate}</div>
-          <div>Staff: {manager || 'Staff In-charge'}</div>
-          <div>Location: {location || 'Counter'}</div>
-          <div>Shift: {shift || 'Morning'}</div>
-        </div>
-        <div style={{ textAlign: 'right' }}>
-          <div>Printed: {printTime || new Date().toLocaleString('en-GB')}</div>
-          <div>Doc: CASH-STMT-{sheetDate.replace(/-/g, '')}</div>
-        </div>
+        <div><span style={{ fontWeight: '900' }}>Full Name:</span> {displayFullName}</div>
+        <div><span style={{ fontWeight: '900' }}>Shift:</span> {shift || 'Morning'}</div>
+        <div><span style={{ fontWeight: '900' }}>Date:</span> {formattedDate}</div>
       </div>
 
       {/* Table */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '8px' }}>
+      <table
+        style={{
+          width: '100%',
+          borderCollapse: 'collapse',
+          marginTop: '14px',
+          border: '2.5px solid #000',
+        }}
+      >
         <thead>
-          <tr style={{ background: '#eee' }}>
-            <th style={{ border: '1px solid #000', padding: '4px', fontSize: '11px', width: '32px' }}>SL</th>
-            <th style={{ border: '1px solid #000', padding: '4px', fontSize: '11px', width: '70px', textAlign: 'center' }}>Coach No</th>
-            <th style={{ border: '1px solid #000', padding: '4px', fontSize: '11px', textAlign: 'left' }}>Description</th>
-            <th style={{ border: '1px solid #000', padding: '4px', fontSize: '11px', width: '50px' }}>Qty</th>
-            <th style={{ border: '1px solid #000', padding: '4px', fontSize: '11px', width: '65px' }}>Rate</th>
-            <th style={{ border: '1px solid #000', padding: '4px', fontSize: '11px', width: '80px' }}>Total</th>
+          <tr style={{ background: '#e5e7eb', color: '#000' }}>
+            <th style={{ border: '2px solid #000', padding: '10px 6px', fontSize: '22px', fontWeight: '900', width: '55px', textAlign: 'center' }}>SL</th>
+            <th style={{ border: '2px solid #000', padding: '10px 8px', fontSize: '22px', fontWeight: '900', width: '130px', textAlign: 'center' }}>Coach No</th>
+            <th style={{ border: '2px solid #000', padding: '10px 10px', fontSize: '22px', fontWeight: '900', textAlign: 'left' }}>Description</th>
+            <th style={{ border: '2px solid #000', padding: '10px 8px', fontSize: '22px', fontWeight: '900', width: '75px', textAlign: 'center' }}>Qty</th>
+            <th style={{ border: '2px solid #000', padding: '10px 10px', fontSize: '22px', fontWeight: '900', width: '120px', textAlign: 'right' }}>Rate</th>
+            <th style={{ border: '2px solid #000', padding: '10px 10px', fontSize: '22px', fontWeight: '900', width: '140px', textAlign: 'right' }}>Total</th>
           </tr>
         </thead>
         <tbody>
           {/* Previous items */}
           {prevAmounts.map((p, idx) => (
-            <tr key={`prev-${idx}`} style={{ background: '#f8fafc' }}>
-              <td style={{ border: '1px solid #000', padding: '4px', textAlign: 'center', fontSize: '11px' }}>P</td>
-              <td style={{ border: '1px solid #000', padding: '4px', textAlign: 'center', fontSize: '11px', color: '#666' }}>-</td>
-              <td style={{ border: '1px solid #000', padding: '4px', fontSize: '11px' }}>{p.d || 'Previous Income'} (Prev)</td>
-              <td style={{ border: '1px solid #000', padding: '4px', textAlign: 'center', fontSize: '11px' }}>1</td>
-              <td style={{ border: '1px solid #000', padding: '4px', textAlign: 'right', fontSize: '11px' }}>{Number(p.r).toFixed(2)}</td>
-              <td style={{ border: '1px solid #000', padding: '4px', textAlign: 'right', fontSize: '11px', fontWeight: 'bold' }}>{Number(p.r).toFixed(2)}</td>
+            <tr key={`prev-${idx}`} style={{ background: '#f8fafc', pageBreakInside: 'avoid' }}>
+              <td style={{ border: '2px solid #000', padding: '8px 6px', textAlign: 'center', fontSize: '22px', fontWeight: '800' }}>P</td>
+              <td style={{ border: '2px solid #000', padding: '8px 8px', textAlign: 'center', fontSize: '22px', fontWeight: '800', color: '#333' }}>-</td>
+              <td style={{ border: '2px solid #000', padding: '8px 10px', fontSize: '22px', fontWeight: '800' }}>{p.d || 'Previous Income'} (Prev)</td>
+              <td style={{ border: '2px solid #000', padding: '8px 8px', textAlign: 'center', fontSize: '22px', fontWeight: '800' }}>1</td>
+              <td style={{ border: '2px solid #000', padding: '8px 10px', textAlign: 'right', fontSize: '22px', fontWeight: '800' }}>{Number(p.r).toFixed(2)}</td>
+              <td style={{ border: '2px solid #000', padding: '8px 10px', textAlign: 'right', fontSize: '22px', fontWeight: '900' }}>{Number(p.r).toFixed(2)}</td>
             </tr>
           ))}
 
           {/* Cost items */}
           {costs.map((c, idx) => (
-            <tr key={`cost-${idx}`}>
-              <td style={{ border: '1px solid #000', padding: '4px', textAlign: 'center', fontSize: '11px' }}>{idx + 1}</td>
-              <td style={{ border: '1px solid #000', padding: '4px', textAlign: 'center', fontSize: '11px', fontWeight: 'bold' }}>{c.coachNo || '-'}</td>
-              <td style={{ border: '1px solid #000', padding: '4px', fontSize: '11px' }}>{c.d || 'Cost Item'}</td>
-              <td style={{ border: '1px solid #000', padding: '4px', textAlign: 'center', fontSize: '11px' }}>{c.q}</td>
-              <td style={{ border: '1px solid #000', padding: '4px', textAlign: 'right', fontSize: '11px' }}>{Number(c.r).toFixed(2)}</td>
-              <td style={{ border: '1px solid #000', padding: '4px', textAlign: 'right', fontSize: '11px', fontWeight: 'bold' }}>{(Number(c.q) * Number(c.r)).toFixed(2)}</td>
+            <tr key={`cost-${idx}`} style={{ pageBreakInside: 'avoid' }}>
+              <td style={{ border: '2px solid #000', padding: '8px 6px', textAlign: 'center', fontSize: '22px', fontWeight: '700' }}>{idx + 1}</td>
+              <td style={{ border: '2px solid #000', padding: '8px 8px', textAlign: 'center', fontSize: '22px', fontWeight: '900' }}>{c.coachNo || '-'}</td>
+              <td style={{ border: '2px solid #000', padding: '8px 10px', fontSize: '22px', fontWeight: '700' }}>{c.d || 'Cost Item'}</td>
+              <td style={{ border: '2px solid #000', padding: '8px 8px', textAlign: 'center', fontSize: '22px', fontWeight: '700' }}>{c.q}</td>
+              <td style={{ border: '2px solid #000', padding: '8px 10px', textAlign: 'right', fontSize: '22px', fontWeight: '700' }}>{Number(c.r).toFixed(2)}</td>
+              <td style={{ border: '2px solid #000', padding: '8px 10px', textAlign: 'right', fontSize: '22px', fontWeight: '900' }}>{(Number(c.q) * Number(c.r)).toFixed(2)}</td>
             </tr>
           ))}
 
-          {costs.length === 0 && prevAmounts.length === 0 && (
+          {/* Loan Given items */}
+          {loanGiven?.map((l, idx) => (
+            <tr key={`loan-${idx}`} style={{ background: '#fff1f2', pageBreakInside: 'avoid' }}>
+              <td style={{ border: '2px solid #000', padding: '8px 6px', textAlign: 'center', fontSize: '22px', fontWeight: '800', color: '#be123c' }}>L</td>
+              <td style={{ border: '2px solid #000', padding: '8px 8px', textAlign: 'center', fontSize: '22px', fontWeight: '800', color: '#333' }}>-</td>
+              <td style={{ border: '2px solid #000', padding: '8px 10px', fontSize: '22px', fontWeight: '800', color: '#9f1239' }}>{l.d || 'Loan Given'} (Loan)</td>
+              <td style={{ border: '2px solid #000', padding: '8px 8px', textAlign: 'center', fontSize: '22px', fontWeight: '800' }}>1</td>
+              <td style={{ border: '2px solid #000', padding: '8px 10px', textAlign: 'right', fontSize: '22px', fontWeight: '800' }}>{Number(l.r).toFixed(2)}</td>
+              <td style={{ border: '2px solid #000', padding: '8px 10px', textAlign: 'right', fontSize: '22px', fontWeight: '900', color: '#be123c' }}>{Number(l.r).toFixed(2)}</td>
+            </tr>
+          ))}
+
+          {costs.length === 0 && prevAmounts.length === 0 && (!loanGiven || loanGiven.length === 0) && (
             <tr>
-              <td colSpan={6} style={{ border: '1px solid #000', padding: '10px', textAlign: 'center', fontSize: '11px' }}>
+              <td colSpan={6} style={{ border: '2px solid #000', padding: '16px', textAlign: 'center', fontSize: '22px', fontWeight: '700' }}>
                 No expense items recorded for this sheet.
               </td>
             </tr>
@@ -156,66 +195,87 @@ export default function PrintSheet({
       </table>
 
       {/* Summary Section */}
-      <div style={{ display: 'flex', gap: '10px', marginTop: '10px', alignItems: 'flex-start' }}>
-        {/* Denomination Notes Table */}
-        <table style={{ width: '40%', borderCollapse: 'collapse', fontSize: '10px' }}>
-          <thead>
-            <tr style={{ background: '#f2f2f2' }}>
-              <th style={{ border: '1px solid #000', padding: '2px 4px' }}>Note</th>
-              <th style={{ border: '1px solid #000', padding: '2px 4px' }}>Qty</th>
-              <th style={{ border: '1px solid #000', padding: '2px 4px', textAlign: 'right' }}>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {notes.map((n) => {
-              const qty = Number(noteData[n]) || 0;
-              if (qty === 0) return null;
-              return (
-                <tr key={n}>
-                  <td style={{ border: '1px solid #000', padding: '2px 4px', textAlign: 'center' }}>৳ {n}</td>
-                  <td style={{ border: '1px solid #000', padding: '2px 4px', textAlign: 'center' }}>{qty}</td>
-                  <td style={{ border: '1px solid #000', padding: '2px 4px', textAlign: 'right' }}>{(n * qty).toFixed(2)}</td>
-                </tr>
-              );
-            })}
-            <tr style={{ fontWeight: 'bold', background: '#f9f9f9' }}>
-              <td colSpan={2} style={{ border: '1px solid #000', padding: '3px 4px' }}>Note Calc Total:</td>
-              <td style={{ border: '1px solid #000', padding: '3px 4px', textAlign: 'right' }}>৳ {noteCalcTotal.toFixed(2)}</td>
-            </tr>
-          </tbody>
-        </table>
-
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          marginTop: '16px',
+          pageBreakInside: 'avoid',
+        }}
+      >
         {/* Calculation Box */}
-        <div style={{ flex: 1, border: '2.2px solid #000', padding: '8px', fontWeight: 'bold', fontSize: '12px', lineHeight: 1.6 }}>
+        <div
+          style={{
+            width: '500px',
+            border: '3.5px solid #000',
+            padding: '14px 18px',
+            fontWeight: '800',
+            fontSize: '24px',
+            lineHeight: 1.75,
+            background: '#fafafa',
+          }}
+        >
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span>Today Sales:</span>
-            <span>৳ {sales.toFixed(2)}</span>
+            <span style={{ fontWeight: '900' }}>৳ {sales.toFixed(2)}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span>Total Previous:</span>
-            <span>৳ {totalPrev.toFixed(2)}</span>
+            <span style={{ fontWeight: '900' }}>৳ {totalPrev.toFixed(2)}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #000', color: '#1d4ed8', paddingTop: '2px' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              borderTop: '2.5px solid #000',
+              color: '#000000',
+              paddingTop: '5px',
+              marginTop: '4px',
+              fontWeight: '900',
+            }}
+          >
             <span>Useable Amount:</span>
             <span>৳ {useable.toFixed(2)}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span>Today Total Cost:</span>
-            <span>৳ {totalCost.toFixed(2)}</span>
+            <span style={{ fontWeight: '900' }}>৳ {totalCost.toFixed(2)}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '2px solid #000', paddingTop: '4px', marginTop: '4px', fontSize: '13px', color: '#15803d' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span>Give Loan:</span>
+            <span style={{ fontWeight: '900' }}>৳ {giveLoanTotal.toFixed(2)}</span>
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              borderTop: '3.5px solid #000',
+              paddingTop: '8px',
+              marginTop: '8px',
+              fontSize: '28px',
+              fontWeight: '900',
+              color: '#000000',
+            }}
+          >
             <span>TARGET DEPOSIT:</span>
-            <span>৳ {targetDeposit.toFixed(2)}</span>
+            <span style={{ fontSize: '30px', fontWeight: '900' }}>৳ {targetDeposit.toFixed(2)}</span>
           </div>
         </div>
       </div>
 
       {/* Signature section */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '40px', paddingTop: '10px', fontSize: '11px', fontWeight: 'bold' }}>
-        <div style={{ textAlign: 'center', width: '120px', borderTop: '1px dotted #000' }}>Prepared By</div>
-        <div style={{ textAlign: 'center', width: '120px', borderTop: '1px dotted #000' }}>Cashier Checked</div>
-        <div style={{ textAlign: 'center', width: '120px', borderTop: '1px dotted #000' }}>Branch Manager</div>
-        <div style={{ textAlign: 'center', width: '120px', borderTop: '1px dotted #000' }}>Auditor</div>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-start',
+          marginTop: '25px',
+          paddingTop: '6px',
+          fontSize: '22px',
+          fontWeight: '900',
+          pageBreakInside: 'avoid',
+        }}
+      >
+        <div style={{ textAlign: 'center', width: '200px', borderTop: '3px solid #000', paddingTop: '6px' }}>Prepared By</div>
       </div>
     </div>
   );

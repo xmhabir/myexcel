@@ -9,6 +9,7 @@ import {
   Trash2,
   RotateCcw,
   Cloud,
+  CloudUpload,
   Printer,
   FileText,
   CheckCircle2,
@@ -39,6 +40,7 @@ interface MainSheetTabProps {
   lang: 'en' | 'bn';
   onSaved?: () => void;
   editReportData?: any;
+  onNewSheet?: () => void;
   onClearEdit?: () => void;
   onPreparePrint?: (data: any) => void;
 }
@@ -50,6 +52,7 @@ export default function MainSheetTab({
   lang,
   onSaved,
   editReportData,
+  onNewSheet,
   onClearEdit,
   onPreparePrint,
 }: MainSheetTabProps) {
@@ -57,6 +60,7 @@ export default function MainSheetTab({
 
   // Form states
   const [docId, setDocId] = useState<string | null>(null);
+  const docIdRef = useRef<string | null>(null);
   const [sheetDate, setSheetDate] = useState<string>('');
   const [counters, setCounters] = useState<string[]>([]);
   const [selectedLoc, setSelectedLoc] = useState<string>('');
@@ -64,18 +68,18 @@ export default function MainSheetTab({
   const [sales, setSales] = useState<string>('');
 
   const [prevRows, setPrevRows] = useState<PrevRow[]>([{ d: '', r: '' }]);
+  const [loanGivenRows, setLoanGivenRows] = useState<PrevRow[]>([{ d: '', r: '' }]);
   const [costRows, setCostRows] = useState<CostRow[]>([{ coachNo: '', d: '', q: '', r: '' }]);
   const [noteData, setNoteData] = useState<Record<number, string | number>>({});
 
   const [isSaving, setIsSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  // Advanced Auto-save states
+  // Live Auto-save to Database states
   const [autoSaveStatus, setAutoSaveStatus] = useState<
-    'idle' | 'saving' | 'saved_cloud' | 'saved_local'
+    'idle' | 'saving' | 'saved_cloud'
   >('idle');
   const [lastSavedTime, setLastSavedTime] = useState<string>('');
-  const [restoredDraftInfo, setRestoredDraftInfo] = useState<string | null>(null);
 
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isInitialMount = useRef(true);
@@ -96,13 +100,14 @@ export default function MainSheetTab({
           }
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [user]);
 
-  // Load draft or edit data
+  // Load report data if provided, or initialize fresh blank sheet
   useEffect(() => {
     if (editReportData) {
       setDocId(editReportData._id);
+      docIdRef.current = editReportData._id;
       setSheetDate(editReportData.date);
       setSelectedLoc(editReportData.loc);
       setShift(editReportData.shift || 'Morning');
@@ -112,67 +117,52 @@ export default function MainSheetTab({
           ? editReportData.prevAmounts
           : [{ d: '', r: '' }]
       );
+      setLoanGivenRows(
+        editReportData.loanGiven?.length > 0
+          ? editReportData.loanGiven
+          : [{ d: '', r: '' }]
+      );
       setCostRows(
-        editReportData.costs?.length > 0 ? editReportData.costs : [{ coachNo: '', d: '', q: '', r: '' }]
+        editReportData.costs?.length > 0
+          ? editReportData.costs
+          : [{ coachNo: '', d: '', q: '', r: '' }]
       );
       setNoteData(editReportData.noteData || {});
-      setRestoredDraftInfo(null);
+      setAutoSaveStatus('saved_cloud');
     } else {
-      const localKey = `gl_draft_${user?.uid || 'guest'}`;
-      const localDraftRaw = typeof window !== 'undefined' ? localStorage.getItem(localKey) : null;
-
-      let localLoaded = false;
-      if (localDraftRaw) {
-        try {
-          const d = JSON.parse(localDraftRaw);
-          if (d.sales || d.costs?.length > 1 || d.prevAmounts?.length > 1 || d.date) {
-            if (d.date) setSheetDate(d.date);
-            if (d.loc) setSelectedLoc(d.loc);
-            if (d.shift) setShift(d.shift);
-            if (d.sales) setSales(String(d.sales));
-            if (d.costs?.length) setCostRows(d.costs);
-            if (d.prevAmounts?.length) setPrevRows(d.prevAmounts);
-            if (d.noteData) setNoteData(d.noteData);
-            localLoaded = true;
-            setRestoredDraftInfo(
-              isBn
-                ? 'পূর্ববর্তী ড্রাফট সফলভাবে রিস্টোর করা হয়েছে'
-                : 'Previous unsaved draft auto-restored'
-            );
-          }
-        } catch {}
-      }
-
-      fetch('/api/drafts')
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.success && data.draft && !localLoaded) {
-            const d = data.draft;
-            if (d.date) setSheetDate(d.date);
-            if (d.loc) setSelectedLoc(d.loc);
-            if (d.shift) setShift(d.shift);
-            if (d.sales) setSales(String(d.sales));
-            if (d.costs?.length) setCostRows(d.costs);
-            if (d.prevAmounts?.length) setPrevRows(d.prevAmounts);
-            if (d.noteData) setNoteData(d.noteData);
-            setRestoredDraftInfo(
-              isBn
-                ? 'ক্লাউড থেকে সংরক্ষিত ড্রাফট রিস্টোর করা হয়েছে'
-                : 'Restored latest cloud auto-saved draft'
-            );
-          }
-        })
-        .catch(() => {});
+      setDocId(null);
+      docIdRef.current = null;
+      setSales('');
+      setPrevRows([{ d: '', r: '' }]);
+      setLoanGivenRows([{ d: '', r: '' }]);
+      setCostRows([{ coachNo: '', d: '', q: '', r: '' }]);
+      setNoteData({});
+      setAutoSaveStatus('idle');
+      setLastSavedTime('');
     }
-  }, [editReportData, user, isBn]);
+  }, [editReportData, user]);
 
   // Strict Separate Financial Calculations
   // 1. Sales & Incomes (Note cash is NEVER added to this)
   const salesVal = parseFloat(sales) || 0;
 
+  // Helper to extract amount from row (supports direct amount or numeric entry in description field)
+  const getAmountFromRow = (row: { d?: string; r?: string | number }) => {
+    const directR = parseFloat(String(row?.r ?? ''));
+    if (!isNaN(directR) && directR !== 0) return directR;
+    const dStr = String(row?.d ?? '').trim();
+    if (dStr && /^-?[0-9]+(\.[0-9]+)?$/.test(dStr)) {
+      return parseFloat(dStr) || 0;
+    }
+    return 0;
+  };
+
   const totalPrev = prevRows.reduce((acc, row) => {
-    const r = parseFloat(String(row.r)) || 0;
-    return acc + r;
+    return acc + getAmountFromRow(row);
+  }, 0);
+
+  const totalLoanGiven = loanGivenRows.reduce((acc, row) => {
+    return acc + getAmountFromRow(row);
   }, 0);
 
   // 2. Operational Costs
@@ -193,36 +183,30 @@ export default function MainSheetTab({
   }, 0);
 
   // 4. Main Cash Statement Calculations:
-  // Useable = Sales + Previous Income (Note cash is NEVER added here)
+  // Useable = Sales + Loan Taken (Income)
   const useableAmount = salesVal + totalPrev;
-  // Target Deposit = What must be turned in after costs
-  const targetDeposit = useableAmount - totalCost;
+  // Target Deposit = Useable - Operational Costs - Loan Given (Expense)
+  const targetDeposit = useableAmount - totalCost - totalLoanGiven;
 
-  // Auto-Save Effect
+  // Real-time Database Auto-Save Effect (Auto-saves directly to DB & shows in history)
   useEffect(() => {
-    if (docId) return;
-
     if (isInitialMount.current) {
       isInitialMount.current = false;
       return;
     }
 
-    const localKey = `gl_draft_${user?.uid || 'guest'}`;
-    const payload = {
-      date: sheetDate,
-      loc: selectedLoc,
-      shift,
-      sales,
-      costs: costRows,
-      prevAmounts: prevRows,
-      noteData,
-      updatedAt: Date.now(),
-    };
+    const hasContent =
+      salesVal > 0 ||
+      costRows.some((c) => c.coachNo?.trim() || c.d?.trim() || Number(c.q) > 0 || Number(c.r) > 0) ||
+      prevRows.some((p) => p.d?.trim() || Number(p.r) > 0) ||
+      loanGivenRows.some((l) => l.d?.trim() || Number(l.r) > 0) ||
+      Object.values(noteData).some((v) => Number(v) > 0);
 
-    try {
-      localStorage.setItem(localKey, JSON.stringify(payload));
-      setAutoSaveStatus('saving');
-    } catch {}
+    if (!hasContent) {
+      return;
+    }
+
+    setAutoSaveStatus('saving');
 
     if (autoSaveTimerRef.current) {
       clearTimeout(autoSaveTimerRef.current);
@@ -230,33 +214,79 @@ export default function MainSheetTab({
 
     autoSaveTimerRef.current = setTimeout(async () => {
       try {
-        const res = await fetch('/api/drafts', {
-          method: 'POST',
+        const payload = {
+          date: sheetDate,
+          loc: selectedLoc || user?.counterLoc || 'Counter',
+          shift,
+          sales: salesVal,
+          cash: targetDeposit,
+          deposit: targetDeposit,
+          due: 0,
+          costs: costRows.map((c) => ({
+            coachNo: c.coachNo || '',
+            d: c.d || '',
+            q: Number(c.q) || 0,
+            r: Number(c.r) || 0,
+          })),
+          prevAmounts: prevRows.map((p) => {
+            const amt = getAmountFromRow(p);
+            const isNumericD = /^-?[0-9]+(\.[0-9]+)?$/.test(String(p.d || '').trim());
+            return {
+              d: isNumericD && (!p.r || p.r === '0') ? (isBn ? 'লোন জমা' : 'Loan Taken') : (p.d || (isBn ? 'লোন জমা' : 'Loan Taken')),
+              r: amt,
+            };
+          }),
+          loanGiven: loanGivenRows.map((l) => {
+            const amt = getAmountFromRow(l);
+            const isNumericD = /^-?[0-9]+(\.[0-9]+)?$/.test(String(l.d || '').trim());
+            return {
+              d: isNumericD && (!l.r || l.r === '0') ? (isBn ? 'লোন প্রদান' : 'Loan Given') : (l.d || (isBn ? 'লোন প্রদান' : 'Loan Given')),
+              r: amt,
+            };
+          }),
+          noteData,
+        };
+
+        const currentId = docIdRef.current;
+        const url = currentId ? `/api/reports/${currentId}` : '/api/reports';
+        const method = currentId ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+          method,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
+
         const data = await res.json();
-        const now = new Date();
-        const timeStr = now.toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        });
-        setLastSavedTime(timeStr);
-        if (data.success) {
+        if (data.success && data.report) {
+          if (!currentId) {
+            docIdRef.current = data.report._id;
+            setDocId(data.report._id);
+          }
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('gl_last_open_report_id', data.report._id);
+          }
+          const now = new Date();
+          const timeStr = now.toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          });
+          setLastSavedTime(timeStr);
           setAutoSaveStatus('saved_cloud');
+          if (onSaved) onSaved();
         } else {
-          setAutoSaveStatus('saved_local');
+          setAutoSaveStatus('idle');
         }
       } catch {
-        setAutoSaveStatus('saved_local');
+        setAutoSaveStatus('idle');
       }
-    }, 800);
+    }, 600);
 
     return () => {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     };
-  }, [sheetDate, selectedLoc, shift, sales, prevRows, costRows, noteData, docId, user]);
+  }, [sheetDate, selectedLoc, shift, sales, prevRows, loanGivenRows, costRows, noteData]);
 
   // Quick tally increment
   const incrementNote = (note: number, amount: number) => {
@@ -274,6 +304,15 @@ export default function MainSheetTab({
   const removePrevRow = (idx: number) => {
     const updated = prevRows.filter((_, i) => i !== idx);
     setPrevRows(updated.length ? updated : [{ d: '', r: '' }]);
+  };
+
+  const addLoanGivenRow = () => {
+    setLoanGivenRows([...loanGivenRows, { d: '', r: '' }]);
+  };
+
+  const removeLoanGivenRow = (idx: number) => {
+    const updated = loanGivenRows.filter((_, i) => i !== idx);
+    setLoanGivenRows(updated.length ? updated : [{ d: '', r: '' }]);
   };
 
   const addCostRow = () => {
@@ -303,14 +342,14 @@ export default function MainSheetTab({
 
     const localKey = `gl_draft_${user?.uid || 'guest'}`;
     localStorage.removeItem(localKey);
-    fetch('/api/drafts', { method: 'DELETE' }).catch(() => {});
+    fetch('/api/drafts', { method: 'DELETE' }).catch(() => { });
 
     setDocId(null);
     setSales('');
     setPrevRows([{ d: '', r: '' }]);
+    setLoanGivenRows([{ d: '', r: '' }]);
     setCostRows([{ coachNo: '', d: '', q: '', r: '' }]);
     resetNotes();
-    setRestoredDraftInfo(null);
     setAutoSaveStatus('idle');
     if (onClearEdit) onClearEdit();
   };
@@ -319,7 +358,8 @@ export default function MainSheetTab({
     setDocId(null);
     setSales('');
     setPrevRows([{ d: '', r: '' }]);
-    setCostRows([{ d: '', q: '', r: '' }]);
+    setLoanGivenRows([{ d: '', r: '' }]);
+    setCostRows([{ coachNo: '', d: '', q: '', r: '' }]);
     resetNotes();
     if (onClearEdit) onClearEdit();
   };
@@ -348,10 +388,22 @@ export default function MainSheetTab({
           q: Number(c.q) || 0,
           r: Number(c.r) || 0,
         })),
-        prevAmounts: prevRows.map((p) => ({
-          d: p.d,
-          r: Number(p.r) || 0,
-        })),
+        prevAmounts: prevRows.map((p) => {
+          const amt = getAmountFromRow(p);
+          const isNumericD = /^-?[0-9]+(\.[0-9]+)?$/.test(String(p.d || '').trim());
+          return {
+            d: isNumericD && (!p.r || p.r === '0') ? (isBn ? 'লোন জমা' : 'Loan Taken') : (p.d || (isBn ? 'লোন জমা' : 'Loan Taken')),
+            r: amt,
+          };
+        }),
+        loanGiven: loanGivenRows.map((l) => {
+          const amt = getAmountFromRow(l);
+          const isNumericD = /^-?[0-9]+(\.[0-9]+)?$/.test(String(l.d || '').trim());
+          return {
+            d: isNumericD && (!l.r || l.r === '0') ? (isBn ? 'লোন প্রদান' : 'Loan Given') : (l.d || (isBn ? 'লোন প্রদান' : 'Loan Given')),
+            r: amt,
+          };
+        }),
         noteData,
       };
 
@@ -372,11 +424,11 @@ export default function MainSheetTab({
             spread: 70,
             origin: { y: 0.6 },
           });
-        } catch {}
+        } catch { }
 
         const localKey = `gl_draft_${user?.uid || 'guest'}`;
         localStorage.removeItem(localKey);
-        fetch('/api/drafts', { method: 'DELETE' }).catch(() => {});
+        fetch('/api/drafts', { method: 'DELETE' }).catch(() => { });
 
         setStatusMessage(
           docId
@@ -384,8 +436,8 @@ export default function MainSheetTab({
               ? 'স্টেটমেন্ট সফলভাবে আপডেট করা হয়েছে!'
               : 'Statement successfully updated!'
             : isBn
-            ? 'ক্লাউডে সফলভাবে সংরক্ষিত হয়েছে!'
-            : 'Statement saved to cloud successfully!'
+              ? 'ক্লাউডে সফলভাবে সংরক্ষিত হয়েছে!'
+              : 'Statement saved to cloud successfully!'
         );
         resetSheet();
         if (onSaved) onSaved();
@@ -403,11 +455,28 @@ export default function MainSheetTab({
     if (onPreparePrint) {
       onPreparePrint({
         sheetDate,
-        manager: user?.fullName,
+        manager: user?.fullName || user?.username,
+        fullName: user?.fullName || user?.username,
+        username: user?.username || user?.fullName,
         location: selectedLoc,
         shift,
         sales: salesVal,
-        prevAmounts: prevRows.map((p) => ({ d: p.d, r: Number(p.r) || 0 })),
+        prevAmounts: prevRows.map((p) => {
+          const amt = getAmountFromRow(p);
+          const isNumericD = /^-?[0-9]+(\.[0-9]+)?$/.test(String(p.d || '').trim());
+          return {
+            d: isNumericD && (!p.r || p.r === '0') ? (isBn ? 'লোন জমা' : 'Loan Taken') : (p.d || (isBn ? 'লোন জমা' : 'Loan Taken')),
+            r: amt,
+          };
+        }),
+        loanGiven: loanGivenRows.map((l) => {
+          const amt = getAmountFromRow(l);
+          const isNumericD = /^-?[0-9]+(\.[0-9]+)?$/.test(String(l.d || '').trim());
+          return {
+            d: isNumericD && (!l.r || l.r === '0') ? (isBn ? 'লোন প্রদান' : 'Loan Given') : (l.d || (isBn ? 'লোন প্রদান' : 'Loan Given')),
+            r: amt,
+          };
+        }),
         costs: costRows.map((c) => ({
           coachNo: c.coachNo || '',
           d: c.d,
@@ -450,8 +519,8 @@ export default function MainSheetTab({
                   ? '📝 স্টেটমেন্ট সম্পাদনা'
                   : '📝 Edit Cash Statement'
                 : isBn
-                ? '🧾 প্রধান পাতা (দৈনিক ক্যাশ হিসাব)'
-                : '🧾 Daily Cash Statement'}
+                  ? '🧾 প্রধান পাতা (দৈনিক ক্যাশ হিসাব)'
+                  : '🧾 Daily Cash Statement'}
             </h1>
             <p style={{ color: 'var(--text-muted)', fontSize: '12px', margin: '4px 0 0 0' }}>
               {isBn
@@ -462,86 +531,70 @@ export default function MainSheetTab({
 
           {/* Auto-Save Status Badge & Controls */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            {!docId && (
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '5px 12px',
-                  borderRadius: '9999px',
-                  fontSize: '11px',
-                  fontWeight: '700',
-                  background:
-                    autoSaveStatus === 'saved_cloud'
-                      ? 'rgba(16, 185, 129, 0.15)'
-                      : autoSaveStatus === 'saved_local'
-                      ? 'rgba(56, 189, 248, 0.15)'
-                      : autoSaveStatus === 'saving'
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '5px 12px',
+                borderRadius: '9999px',
+                fontSize: '11px',
+                fontWeight: '700',
+                background:
+                  autoSaveStatus === 'saved_cloud'
+                    ? 'rgba(16, 185, 129, 0.15)'
+                    : autoSaveStatus === 'saving'
                       ? 'rgba(245, 158, 11, 0.15)'
                       : 'rgba(255, 255, 255, 0.05)',
-                  color:
-                    autoSaveStatus === 'saved_cloud'
-                      ? 'var(--success)'
-                      : autoSaveStatus === 'saved_local'
-                      ? 'var(--accent)'
-                      : autoSaveStatus === 'saving'
+                color:
+                  autoSaveStatus === 'saved_cloud'
+                    ? 'var(--success)'
+                    : autoSaveStatus === 'saving'
                       ? 'var(--warning)'
                       : 'var(--text-muted)',
-                  border: `1px solid ${
-                    autoSaveStatus === 'saved_cloud'
-                      ? 'rgba(16, 185, 129, 0.35)'
-                      : autoSaveStatus === 'saved_local'
-                      ? 'rgba(56, 189, 248, 0.35)'
-                      : autoSaveStatus === 'saving'
+                border: `1px solid ${
+                  autoSaveStatus === 'saved_cloud'
+                    ? 'rgba(16, 185, 129, 0.35)'
+                    : autoSaveStatus === 'saving'
                       ? 'rgba(245, 158, 11, 0.35)'
                       : 'var(--border-subtle)'
-                  }`,
-                }}
-              >
-                {autoSaveStatus === 'saving' && (
-                  <>
-                    <Clock size={12} />
-                    <span>{isBn ? 'অটো-সেভ হচ্ছে...' : 'Auto-saving...'}</span>
-                  </>
-                )}
-                {autoSaveStatus === 'saved_cloud' && (
-                  <>
-                    <CheckCircle2 size={12} />
-                    <span>
-                      {isBn
-                        ? `ক্লাউডে সংরক্ষিত (${lastSavedTime})`
-                        : `Cloud Saved (${lastSavedTime})`}
-                    </span>
-                  </>
-                )}
-                {autoSaveStatus === 'saved_local' && (
-                  <>
-                    <Sparkles size={12} />
-                    <span>
-                      {isBn
-                        ? `লোকাল ক্যাশড (${lastSavedTime})`
-                        : `Locally Saved (${lastSavedTime})`}
-                    </span>
-                  </>
-                )}
-                {autoSaveStatus === 'idle' && (
-                  <>
-                    <CheckCircle2 size={12} />
-                    <span>{isBn ? 'অটো-সেভ সক্রিয়' : 'Auto-save Active'}</span>
-                  </>
-                )}
-              </div>
-            )}
-
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={discardDraft}
-              title="Discard current draft"
-              style={{ padding: '5px 10px', fontSize: '11px' }}
+                }`,
+              }}
             >
-              <RotateCcw size={12} /> {isBn ? 'ড্রাফট রিসেট' : 'Discard Draft'}
-            </button>
+              {autoSaveStatus === 'saving' && (
+                <>
+                  <Clock size={12} />
+                  <span>{isBn ? 'ডাটাবেজে সেভ হচ্ছে...' : 'Saving to Database...'}</span>
+                </>
+              )}
+              {autoSaveStatus === 'saved_cloud' && (
+                <>
+                  <CheckCircle2 size={12} />
+                  <span>
+                    {isBn
+                      ? `ডাটাবেজে সংরক্ষিত (${lastSavedTime})`
+                      : `DB Auto-saved (${lastSavedTime})`}
+                  </span>
+                </>
+              )}
+              {autoSaveStatus === 'idle' && (
+                <>
+                  <CheckCircle2 size={12} />
+                  <span>{isBn ? 'ডাটাবেজ অটো-সেভ সক্রিয়' : 'DB Auto-save Active'}</span>
+                </>
+              )}
+            </div>
+
+            {onNewSheet && (
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={onNewSheet}
+                title="Create a brand new blank sheet"
+                style={{ padding: '6px 14px', fontSize: '12px', fontWeight: '800' }}
+              >
+                <Plus size={13} /> {isBn ? 'নতুন শীট' : '+ New Sheet'}
+              </button>
+            )}
           </div>
         </div>
 
@@ -602,48 +655,6 @@ export default function MainSheetTab({
           </div>
         </div>
       </div>
-
-      {/* Restored Draft Banner Notification */}
-      <AnimatePresence>
-        {restoredDraftInfo && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            style={{
-              padding: '12px 18px',
-              background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.15) 0%, rgba(99, 102, 241, 0.15) 100%)',
-              border: '1px solid var(--accent)',
-              borderRadius: '12px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              color: 'var(--text-main)',
-              fontSize: '13px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Sparkles size={16} color="var(--accent)" />
-              <span>
-                <b>{isBn ? 'অটো-সেভ পুনরুদ্ধার:' : 'Auto-Save Restored:'}</b> {restoredDraftInfo}.
-              </span>
-            </div>
-            <button
-              onClick={() => setRestoredDraftInfo(null)}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-muted)',
-                cursor: 'pointer',
-                fontSize: '15px',
-                padding: '0 4px',
-              }}
-            >
-              ✕
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {statusMessage && (
         <div
@@ -712,8 +723,8 @@ export default function MainSheetTab({
             {/* Total Note Cash Callout Box */}
             <div
               style={{
-                background: 'rgba(56, 189, 248, 0.10)',
-                border: '1.5px solid rgba(56, 189, 248, 0.35)',
+                background: 'rgba(255, 255, 255, 0.04)',
+                border: '1px solid var(--border-subtle)',
                 borderRadius: '12px',
                 padding: '12px 14px',
                 marginBottom: '14px',
@@ -721,14 +732,14 @@ export default function MainSheetTab({
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '10px', fontWeight: '800', color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+                <span style={{ fontSize: '10px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
                   {isBn ? 'ক্যালকুলেটর মোট' : 'CALCULATOR TOTAL'}
                 </span>
                 <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: '700' }}>
                   {totalNotePieces} {isBn ? 'টি নোট' : 'notes'}
                 </span>
               </div>
-              <div style={{ fontSize: '24px', fontWeight: '900', color: 'var(--accent)', fontFamily: 'var(--font-mono)', marginTop: '2px' }}>
+              <div style={{ fontSize: '24px', fontWeight: '900', color: 'var(--text-main)', fontFamily: 'var(--font-mono)', marginTop: '2px' }}>
                 ৳ {noteCashTotal.toLocaleString()}
               </div>
             </div>
@@ -803,11 +814,12 @@ export default function MainSheetTab({
               zIndex: 25,
               backdropFilter: 'blur(16px)',
               WebkitBackdropFilter: 'blur(16px)',
-              boxShadow: '0 8px 20px rgba(0, 0, 0, 0.25)',
-              border: '1.5px solid var(--accent)',
+              boxShadow: 'var(--shadow-card)',
+              border: '1px solid var(--border-hover)',
             }}
           >
-            <label style={{ fontSize: '12px', fontWeight: '900', color: 'var(--accent)', display: 'block', marginBottom: '6px', letterSpacing: '0.5px' }}>
+            <label style={{ fontSize: '14px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+              <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.1)', color: 'var(--text-main)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>1</span>
               {isBn ? 'আজকের মোট বিক্রয় (TOTAL SALES ৳)' : 'TODAY TOTAL SALES AMOUNT (৳)'}
             </label>
             <input
@@ -819,9 +831,9 @@ export default function MainSheetTab({
                 fontSize: '18px',
                 fontWeight: '900',
                 fontFamily: 'var(--font-mono)',
-                border: '1.5px solid var(--accent)',
-                color: 'var(--accent)',
-                background: 'rgba(56, 189, 248, 0.05)',
+                border: '1px solid var(--border-hover)',
+                color: 'var(--text-main)',
+                background: 'var(--bg-input)',
                 padding: '10px 14px',
                 borderRadius: '12px',
               }}
@@ -831,9 +843,9 @@ export default function MainSheetTab({
           {/* Previous Amount (Income) Card */}
           <div className="glass-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h3 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--info)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(129, 140, 248, 0.2)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>2</span>
-                {isBn ? 'পূর্ববর্তী জমা (Previous Amount Income)' : 'Previous Amount (Income)'}
+              <h3 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.1)', color: 'var(--text-main)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>2</span>
+                {isBn ? 'লোন নেওয়া হয়েছে (Loan Taken Income)' : 'Loan Taken (Income)'}
               </h3>
               <button className="btn btn-secondary btn-sm" onClick={addPrevRow} style={{ padding: '5px 10px', fontSize: '12px' }}>
                 <Plus size={13} /> {isBn ? 'জমা যোগ করুন' : 'Add Prev'}
@@ -841,11 +853,16 @@ export default function MainSheetTab({
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px 38px', gap: '8px', fontSize: '11px', color: 'var(--text-faint)', fontWeight: '800', textTransform: 'uppercase' }}>
+                <span>{isBn ? 'বিবরণ (কার থেকে নেওয়া)' : 'Description / Source'}</span>
+                <span>{isBn ? 'টাকা (৳)' : 'Amount (৳)'}</span>
+                <span></span>
+              </div>
               {prevRows.map((row, idx) => (
                 <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 140px 38px', gap: '8px' }}>
                   <input
                     type="text"
-                    placeholder={isBn ? 'বিবরণ (যেমন: পূর্বের অবশিষ্টাংশ)' : 'Item Description'}
+                    placeholder={isBn ? 'কার কাছ থেকে নেওয়া (নাম/বিবরণ)' : 'Person / Source Description'}
                     value={row.d}
                     onChange={(e) => {
                       const updated = [...prevRows];
@@ -856,7 +873,7 @@ export default function MainSheetTab({
                   />
                   <input
                     type="number"
-                    placeholder={isBn ? 'টাকা' : 'Amount (৳)'}
+                    placeholder={isBn ? 'টাকা (৳)' : 'Amount (৳)'}
                     value={row.r}
                     onChange={(e) => {
                       const updated = [...prevRows];
@@ -877,11 +894,65 @@ export default function MainSheetTab({
             </div>
           </div>
 
+          {/* Loan Given (Expense) Card */}
+          <div className="glass-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.1)', color: 'var(--text-main)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>3</span>
+                {isBn ? 'লোন দেওয়া হয়েছে (Loan Given Expense)' : 'Loan Given (Expense)'}
+              </h3>
+              <button className="btn btn-secondary btn-sm" onClick={addLoanGivenRow} style={{ padding: '5px 10px', fontSize: '12px' }}>
+                <Plus size={13} /> {isBn ? 'খরচ যোগ করুন' : 'Add Loan Given'}
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px 38px', gap: '8px', fontSize: '11px', color: 'var(--text-faint)', fontWeight: '800', textTransform: 'uppercase' }}>
+                <span>{isBn ? 'বিবরণ (কাকে দেওয়া হয়েছে)' : 'Description / Recipient'}</span>
+                <span>{isBn ? 'টাকা (৳)' : 'Amount (৳)'}</span>
+                <span></span>
+              </div>
+              {loanGivenRows.map((row, idx) => (
+                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 140px 38px', gap: '8px' }}>
+                  <input
+                    type="text"
+                    placeholder={isBn ? 'কাকে দেওয়া হয়েছে (নাম/বিবরণ)' : 'Person / Recipient Description'}
+                    value={row.d}
+                    onChange={(e) => {
+                      const updated = [...loanGivenRows];
+                      updated[idx].d = e.target.value;
+                      setLoanGivenRows(updated);
+                    }}
+                    style={{ padding: '9px 12px' }}
+                  />
+                  <input
+                    type="number"
+                    placeholder={isBn ? 'টাকা (৳)' : 'Amount (৳)'}
+                    value={row.r}
+                    onChange={(e) => {
+                      const updated = [...loanGivenRows];
+                      updated[idx].r = e.target.value;
+                      setLoanGivenRows(updated);
+                    }}
+                    style={{ fontWeight: '700', fontFamily: 'var(--font-mono)', padding: '9px 12px' }}
+                  />
+                  <button
+                    className="btn btn-danger btn-sm"
+                    style={{ padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    onClick={() => removeLoanGivenRow(idx)}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Expenses & Costs Card */}
           <div className="glass-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h3 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--warning)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(245, 158, 11, 0.2)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>3</span>
+              <h3 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.1)', color: 'var(--text-main)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>4</span>
                 {isBn ? 'খরচের তালিকা (Today Expenses & Costs)' : 'Daily Expenses / Costs'}
               </h3>
               <button className="btn btn-secondary btn-sm" onClick={addCostRow} style={{ padding: '5px 10px', fontSize: '12px' }}>
@@ -995,63 +1066,101 @@ export default function MainSheetTab({
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: 'var(--text-muted)' }}>{isBn ? 'পূর্ববর্তী' : 'Previous'}</span>
-                <span style={{ fontWeight: '700', fontFamily: 'var(--font-mono)' }}>৳ {totalPrev.toLocaleString()}</span>
+                <span style={{ color: 'var(--text-muted)' }}>{isBn ? 'লোন নেওয়া (জমা)' : 'Loan Taken'}</span>
+                <span style={{ fontWeight: '700', fontFamily: 'var(--font-mono)' }}>+ ৳ {totalPrev.toLocaleString()}</span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '8px', color: 'var(--info)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '8px', color: 'var(--text-main)' }}>
                 <span style={{ fontWeight: '700' }}>{isBn ? 'ব্যবহারযোগ্য' : 'Useable'}</span>
                 <span style={{ fontWeight: '800', fontFamily: 'var(--font-mono)' }}>৳ {useableAmount.toLocaleString()}</span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--warning)' }}>
-                <span style={{ fontWeight: '700' }}>{isBn ? 'খরচ' : 'Costs'}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-main)' }}>
+                <span style={{ fontWeight: '700' }}>{isBn ? 'লোন দেওয়া (খরচ)' : 'Loan Given'}</span>
+                <span style={{ fontWeight: '700', fontFamily: 'var(--font-mono)' }}>- ৳ {totalLoanGiven.toLocaleString()}</span>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-main)' }}>
+                <span style={{ fontWeight: '700' }}>{isBn ? 'দৈনিক খরচ' : 'Daily Costs'}</span>
                 <span style={{ fontWeight: '700', fontFamily: 'var(--font-mono)' }}>- ৳ {totalCost.toLocaleString()}</span>
               </div>
 
               {/* Target Deposit */}
               <div
                 style={{
-                  background: 'rgba(16, 185, 129, 0.12)',
-                  border: '1px solid var(--success)',
+                  background: 'var(--text-main)',
+                  color: 'var(--bg-primary)',
                   borderRadius: '10px',
                   padding: '12px',
                   marginTop: '4px',
                   textAlign: 'center',
+                  boxShadow: '0 4px 14px rgba(0,0,0,0.4)',
                 }}
               >
-                <div style={{ fontSize: '11px', fontWeight: '800', color: 'var(--success)', letterSpacing: '0.8px', textTransform: 'uppercase', marginBottom: '4px' }}>
+                <div style={{ fontSize: '11px', fontWeight: '800', opacity: 0.85, letterSpacing: '0.8px', textTransform: 'uppercase', marginBottom: '4px' }}>
                   {isBn ? 'জমা লক্ষ্য' : 'Deposit'}
                 </div>
-                <div style={{ fontSize: '24px', fontWeight: '900', color: 'var(--success)', fontFamily: 'var(--font-mono)' }}>
+                <div style={{ fontSize: '24px', fontWeight: '900', fontFamily: 'var(--font-mono)' }}>
                   ৳ {targetDeposit.toLocaleString()}
                 </div>
               </div>
 
             </div>
 
-            {/* Action Buttons */}
+            {/* Live Auto-Save to Database Status & Print */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '14px' }}>
-              <button
-                className="btn btn-primary"
-                style={{ width: '100%', padding: '11px', fontSize: '13px' }}
-                onClick={handleSaveToCloud}
-                disabled={isSaving}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  background:
+                    autoSaveStatus === 'saving'
+                      ? 'rgba(245, 158, 11, 0.12)'
+                      : 'rgba(16, 185, 129, 0.12)',
+                  border:
+                    autoSaveStatus === 'saving'
+                      ? '1.5px solid rgba(245, 158, 11, 0.35)'
+                      : '1.5px solid rgba(16, 185, 129, 0.35)',
+                  color: autoSaveStatus === 'saving' ? 'var(--warning)' : 'var(--success)',
+                  fontSize: '12px',
+                  fontWeight: '800',
+                  textAlign: 'center',
+                  boxShadow:
+                    autoSaveStatus === 'saving'
+                      ? '0 0 12px rgba(245, 158, 11, 0.2)'
+                      : '0 0 12px rgba(16, 185, 129, 0.15)',
+                  transition: 'all 0.2s ease',
+                }}
               >
-                <Cloud size={15} />
-                {isSaving
-                  ? isBn ? 'সংরক্ষণ...' : 'Saving...'
-                  : docId
-                  ? isBn ? 'আপডেট' : 'Update'
-                  : isBn ? 'সেভ' : 'Save'}
-              </button>
+                {autoSaveStatus === 'saving' ? (
+                  <>
+                    <CloudUpload size={15} />
+                    <span>{isBn ? 'ডাটাবেজে সেভ হচ্ছে...' : 'Saving to Database...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={15} color="var(--success)" />
+                    <span>
+                      {lastSavedTime
+                        ? `${isBn ? 'ডাটাবেজে সংরক্ষিত' : 'Auto-saved to DB'} (${lastSavedTime})`
+                        : isBn
+                          ? 'ডাটাবেজ অটো-সেভ সক্রিয়'
+                          : 'Auto-save to DB Active'}
+                    </span>
+                  </>
+                )}
+              </div>
 
               <button
                 className="btn btn-secondary"
-                style={{ width: '100%', padding: '9px', fontSize: '12px' }}
+                style={{ width: '100%', padding: '10px', fontSize: '13px', fontWeight: '700' }}
                 onClick={triggerPrint}
               >
-                <Printer size={14} /> {isBn ? 'প্রিন্ট' : 'Print'}
+                <Printer size={15} /> {isBn ? 'প্রিন্ট রশিদ' : 'Print Sheet'}
               </button>
             </div>
           </div>
