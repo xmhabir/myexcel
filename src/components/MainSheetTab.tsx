@@ -69,7 +69,14 @@ export default function MainSheetTab({
 
   const [prevRows, setPrevRows] = useState<PrevRow[]>([{ d: '', r: '' }]);
   const [loanGivenRows, setLoanGivenRows] = useState<PrevRow[]>([{ d: '', r: '' }]);
-  const [costRows, setCostRows] = useState<CostRow[]>([{ coachNo: '', d: '', q: '', r: '' }]);
+  const [costRows, setCostRows] = useState<CostRow[]>([
+    {
+      coachNo: '',
+      d: '',
+      q: 1,
+      r: '',
+    },
+  ]);
   const [noteData, setNoteData] = useState<Record<number, string | number>>({});
 
   const [isSaving, setIsSaving] = useState(false);
@@ -316,7 +323,15 @@ export default function MainSheetTab({
   };
 
   const addCostRow = () => {
-    setCostRows([...costRows, { coachNo: '', d: '', q: '', r: '' }]);
+    setCostRows((prev) => [
+      ...prev,
+      {
+        coachNo: '',
+        d: '',
+        q: 1,
+        r: '',
+      },
+    ]);
   };
 
   const removeCostRow = (idx: number) => {
@@ -345,10 +360,11 @@ export default function MainSheetTab({
     fetch('/api/drafts', { method: 'DELETE' }).catch(() => { });
 
     setDocId(null);
+    docIdRef.current = null;
     setSales('');
     setPrevRows([{ d: '', r: '' }]);
     setLoanGivenRows([{ d: '', r: '' }]);
-    setCostRows([{ coachNo: '', d: '', q: '', r: '' }]);
+    setCostRows([{ coachNo: '', d: '', q: 1, r: '' }]);
     resetNotes();
     setAutoSaveStatus('idle');
     if (onClearEdit) onClearEdit();
@@ -356,10 +372,11 @@ export default function MainSheetTab({
 
   const resetSheet = () => {
     setDocId(null);
+    docIdRef.current = null;
     setSales('');
     setPrevRows([{ d: '', r: '' }]);
     setLoanGivenRows([{ d: '', r: '' }]);
-    setCostRows([{ coachNo: '', d: '', q: '', r: '' }]);
+    setCostRows([{ coachNo: '', d: '', q: 1, r: '' }]);
     resetNotes();
     if (onClearEdit) onClearEdit();
   };
@@ -552,13 +569,12 @@ export default function MainSheetTab({
                     : autoSaveStatus === 'saving'
                       ? 'var(--warning)'
                       : 'var(--text-muted)',
-                border: `1px solid ${
-                  autoSaveStatus === 'saved_cloud'
-                    ? 'rgba(16, 185, 129, 0.35)'
-                    : autoSaveStatus === 'saving'
-                      ? 'rgba(245, 158, 11, 0.35)'
-                      : 'var(--border-subtle)'
-                }`,
+                border: `1px solid ${autoSaveStatus === 'saved_cloud'
+                  ? 'rgba(16, 185, 129, 0.35)'
+                  : autoSaveStatus === 'saving'
+                    ? 'rgba(245, 158, 11, 0.35)'
+                    : 'var(--border-subtle)'
+                  }`,
               }}
             >
               {autoSaveStatus === 'saving' && (
@@ -865,9 +881,10 @@ export default function MainSheetTab({
                     placeholder={isBn ? 'কার কাছ থেকে নেওয়া (নাম/বিবরণ)' : 'Person / Source Description'}
                     value={row.d}
                     onChange={(e) => {
-                      const updated = [...prevRows];
-                      updated[idx].d = e.target.value;
-                      setPrevRows(updated);
+                      const value = e.target.value;
+                      setPrevRows((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, d: value } : item))
+                      );
                     }}
                     style={{ padding: '9px 12px' }}
                   />
@@ -876,9 +893,10 @@ export default function MainSheetTab({
                     placeholder={isBn ? 'টাকা (৳)' : 'Amount (৳)'}
                     value={row.r}
                     onChange={(e) => {
-                      const updated = [...prevRows];
-                      updated[idx].r = e.target.value;
-                      setPrevRows(updated);
+                      const value = e.target.value;
+                      setPrevRows((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, r: value } : item))
+                      );
                     }}
                     style={{ fontWeight: '700', fontFamily: 'var(--font-mono)', padding: '9px 12px' }}
                   />
@@ -919,9 +937,10 @@ export default function MainSheetTab({
                     placeholder={isBn ? 'কাকে দেওয়া হয়েছে (নাম/বিবরণ)' : 'Person / Recipient Description'}
                     value={row.d}
                     onChange={(e) => {
-                      const updated = [...loanGivenRows];
-                      updated[idx].d = e.target.value;
-                      setLoanGivenRows(updated);
+                      const value = e.target.value;
+                      setLoanGivenRows((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, d: value } : item))
+                      );
                     }}
                     style={{ padding: '9px 12px' }}
                   />
@@ -930,9 +949,10 @@ export default function MainSheetTab({
                     placeholder={isBn ? 'টাকা (৳)' : 'Amount (৳)'}
                     value={row.r}
                     onChange={(e) => {
-                      const updated = [...loanGivenRows];
-                      updated[idx].r = e.target.value;
-                      setLoanGivenRows(updated);
+                      const value = e.target.value;
+                      setLoanGivenRows((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, r: value } : item))
+                      );
                     }}
                     style={{ fontWeight: '700', fontFamily: 'var(--font-mono)', padding: '9px 12px' }}
                   />
@@ -949,24 +969,74 @@ export default function MainSheetTab({
           </div>
 
           {/* Expenses & Costs Card */}
+
           <div className="glass-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h3 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.1)', color: 'var(--text-main)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>4</span>
-                {isBn ? 'খরচের তালিকা (Today Expenses & Costs)' : 'Daily Expenses / Costs'}
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '12px',
+              }}
+            >
+              <h3
+                style={{
+                  fontSize: '15px',
+                  fontWeight: '800',
+                  color: 'var(--text-main)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <span
+                  style={{
+                    width: '22px',
+                    height: '22px',
+                    borderRadius: '50%',
+                    background: 'rgba(255, 255, 255, 0.1)',
+                    color: 'var(--text-main)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '12px',
+                  }}
+                >
+                  4
+                </span>
+                {isBn
+                  ? 'খরচের তালিকা (Today Expenses & Costs)'
+                  : 'Daily Expenses / Costs'}
               </h3>
-              <button className="btn btn-secondary btn-sm" onClick={addCostRow} style={{ padding: '5px 10px', fontSize: '12px' }}>
+
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={addCostRow}
+                style={{ padding: '5px 10px', fontSize: '12px' }}
+              >
                 <Plus size={13} /> {isBn ? 'খরচ যোগ করুন' : 'Add Expense'}
               </button>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr 75px 95px 90px 38px', gap: '8px', fontSize: '11px', color: 'var(--text-faint)', fontWeight: '800', textTransform: 'uppercase' }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '120px 1fr 75px 95px 90px 38px',
+                  gap: '8px',
+                  fontSize: '11px',
+                  color: 'var(--text-faint)',
+                  fontWeight: '800',
+                  textTransform: 'uppercase',
+                }}
+              >
                 <span>{isBn ? 'কোচ নং' : 'Coach No'}</span>
                 <span>{isBn ? 'বিবরণ' : 'Description'}</span>
                 <span>{isBn ? 'পরিমাণ' : 'Qty'}</span>
                 <span>{isBn ? 'দর (৳)' : 'Rate (৳)'}</span>
-                <span style={{ textAlign: 'right' }}>{isBn ? 'মোট' : 'Total'}</span>
+                <span style={{ textAlign: 'right' }}>
+                  {isBn ? 'মোট' : 'Total'}
+                </span>
                 <span></span>
               </div>
 
@@ -976,57 +1046,109 @@ export default function MainSheetTab({
                 const rowTotal = q * r;
 
                 return (
-                  <div key={idx} style={{ display: 'grid', gridTemplateColumns: '120px 1fr 75px 95px 90px 38px', gap: '8px', alignItems: 'center' }}>
+                  <div
+                    key={idx}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '120px 1fr 75px 95px 90px 38px',
+                      gap: '8px',
+                      alignItems: 'center',
+                    }}
+                  >
                     <input
                       type="text"
                       placeholder={isBn ? 'কোচ নং' : 'Coach No'}
                       value={row.coachNo || ''}
                       onChange={(e) => {
-                        const updated = [...costRows];
-                        updated[idx].coachNo = e.target.value;
-                        setCostRows(updated);
+                        const value = e.target.value;
+                        setCostRows((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, coachNo: value } : item
+                          )
+                        );
                       }}
-                      style={{ padding: '9px 10px', fontFamily: 'var(--font-mono)' }}
+                      style={{
+                        padding: '9px 10px',
+                        fontFamily: 'var(--font-mono)',
+                      }}
                     />
+
                     <input
                       type="text"
                       placeholder={isBn ? 'খরচের বিবরণ' : 'Description'}
-                      value={row.d}
+                      value={row.d ?? ''}
                       onChange={(e) => {
-                        const updated = [...costRows];
-                        updated[idx].d = e.target.value;
-                        setCostRows(updated);
+                        const value = e.target.value;
+                        setCostRows((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, d: value } : item
+                          )
+                        );
                       }}
                       style={{ padding: '9px 10px' }}
                     />
+
                     <input
                       type="number"
+                      min="0"
+                      step="any"
                       placeholder="Qty"
-                      value={row.q}
+                      value={row.q ?? 1}
                       onChange={(e) => {
-                        const updated = [...costRows];
-                        updated[idx].q = e.target.value;
-                        setCostRows(updated);
+                        const value = e.target.value;
+                        setCostRows((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, q: value } : item
+                          )
+                        );
                       }}
-                      style={{ textAlign: 'center', fontWeight: '700', padding: '9px 6px' }}
+                      style={{
+                        textAlign: 'center',
+                        fontWeight: '700',
+                        padding: '9px 6px',
+                      }}
                     />
+
                     <input
                       type="number"
                       placeholder="Rate"
-                      value={row.r}
+                      value={row.r ?? ''}
                       onChange={(e) => {
-                        const updated = [...costRows];
-                        updated[idx].r = e.target.value;
-                        setCostRows(updated);
+                        const value = e.target.value;
+                        setCostRows((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, r: value } : item
+                          )
+                        );
                       }}
-                      style={{ textAlign: 'right', fontWeight: '700', fontFamily: 'var(--font-mono)', padding: '9px 8px' }}
+                      style={{
+                        textAlign: 'right',
+                        fontWeight: '700',
+                        fontFamily: 'var(--font-mono)',
+                        padding: '9px 8px',
+                      }}
                     />
-                    <div style={{ fontSize: '13px', fontWeight: '800', textAlign: 'right', color: 'var(--text-main)', fontFamily: 'var(--font-mono)' }}>
+
+                    <div
+                      style={{
+                        fontSize: '13px',
+                        fontWeight: '800',
+                        textAlign: 'right',
+                        color: 'var(--text-main)',
+                        fontFamily: 'var(--font-mono)',
+                      }}
+                    >
                       ৳ {rowTotal.toLocaleString()}
                     </div>
+
                     <button
                       className="btn btn-danger btn-sm"
-                      style={{ padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                      style={{
+                        padding: '0',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
                       onClick={() => removeCostRow(idx)}
                     >
                       <Trash2 size={13} />
@@ -1036,6 +1158,7 @@ export default function MainSheetTab({
               })}
             </div>
           </div>
+
         </div>
 
         {/* ================= COLUMN 3 (RIGHT): STICKY TOTAL SUMMARY ================= */}
