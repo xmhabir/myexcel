@@ -28,6 +28,7 @@ interface CostRow {
   d: string;
   q: string | number;
   r: string | number;
+  isOnline?: boolean;
 }
 
 interface PrevRow {
@@ -63,6 +64,8 @@ export default function MainSheetTab({
   const docIdRef = useRef<string | null>(null);
   const [sheetDate, setSheetDate] = useState<string>('');
   const [counters, setCounters] = useState<string[]>([]);
+  const [coaches, setCoaches] = useState<any[]>([]);
+  const [activeCoachRow, setActiveCoachRow] = useState<number | null>(null);
   const [selectedLoc, setSelectedLoc] = useState<string>('');
   const [shift, setShift] = useState<string>('Morning');
   const [sales, setSales] = useState<string>('');
@@ -108,6 +111,15 @@ export default function MainSheetTab({
         }
       })
       .catch(() => { });
+
+    fetch('/api/coaches')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.coaches)) {
+          setCoaches(data.coaches);
+        }
+      })
+      .catch(() => { });
   }, [user]);
 
   // Load report data if provided, or initialize fresh blank sheet
@@ -132,7 +144,7 @@ export default function MainSheetTab({
       setCostRows(
         editReportData.costs?.length > 0
           ? editReportData.costs
-          : [{ coachNo: '', d: '', q: '', r: '' }]
+          : [{ coachNo: '', d: '', q: 1, r: '' }]
       );
       setNoteData(editReportData.noteData || {});
       setAutoSaveStatus('saved_cloud');
@@ -142,7 +154,7 @@ export default function MainSheetTab({
       setSales('');
       setPrevRows([{ d: '', r: '' }]);
       setLoanGivenRows([{ d: '', r: '' }]);
-      setCostRows([{ coachNo: '', d: '', q: '', r: '' }]);
+      setCostRows([{ coachNo: '', d: '', q: 1, r: '' }]);
       setNoteData({});
       setAutoSaveStatus('idle');
       setLastSavedTime('');
@@ -204,7 +216,7 @@ export default function MainSheetTab({
 
     const hasContent =
       salesVal > 0 ||
-      costRows.some((c) => c.coachNo?.trim() || c.d?.trim() || Number(c.q) > 0 || Number(c.r) > 0) ||
+      costRows.some((c) => c.coachNo?.trim() || c.d?.trim() || Number(c.r) > 0) ||
       prevRows.some((p) => p.d?.trim() || Number(p.r) > 0) ||
       loanGivenRows.some((l) => l.d?.trim() || Number(l.r) > 0) ||
       Object.values(noteData).some((v) => Number(v) > 0);
@@ -234,6 +246,7 @@ export default function MainSheetTab({
             d: c.d || '',
             q: Number(c.q) || 0,
             r: Number(c.r) || 0,
+            isOnline: Boolean(c.isOnline),
           })),
           prevAmounts: prevRows.map((p) => {
             const amt = getAmountFromRow(p);
@@ -336,7 +349,68 @@ export default function MainSheetTab({
 
   const removeCostRow = (idx: number) => {
     const updated = costRows.filter((_, i) => i !== idx);
-    setCostRows(updated.length ? updated : [{ coachNo: '', d: '', q: '', r: '' }]);
+    setCostRows(updated.length ? updated : [{ coachNo: '', d: '', q: 1, r: '' }]);
+  };
+
+  const applyCoachPresetToRow = (item: CostRow, matched: any, coachNoValue: string): CostRow => {
+    const nextQty = !item.q || Number(item.q) === 0 ? 1 : item.q;
+    const baseRate = Number(matched.rate ?? 0);
+    const adjustedRate = item.isOnline ? Math.max(0, baseRate - 90) : baseRate;
+    return {
+      ...item,
+      coachNo: coachNoValue,
+      d: matched.description || matched.endingPoint || '',
+      r: adjustedRate,
+      q: nextQty,
+    };
+  };
+
+  const handleCoachNoChange = (idx: number, value: string) => {
+    const trimmed = value.trim();
+    const matched =
+      trimmed.length >= 2
+        ? coaches.find((c) => String(c.coachNo).trim() === trimmed)
+        : undefined;
+
+    setActiveCoachRow(idx);
+    setCostRows((prev) =>
+      prev.map((item, i) => {
+        if (i !== idx) return item;
+        if (matched) {
+          return applyCoachPresetToRow(item, matched, value);
+        }
+        return { ...item, coachNo: value };
+      })
+    );
+  };
+
+  const selectCoachPreset = (idx: number, coach: any) => {
+    setCostRows((prev) =>
+      prev.map((item, i) =>
+        i === idx ? applyCoachPresetToRow(item, coach, coach.coachNo) : item
+      )
+    );
+    setActiveCoachRow(null);
+  };
+
+  const toggleRowOnline = (idx: number) => {
+    setCostRows((prev) =>
+      prev.map((item, i) => {
+        if (i !== idx) return item;
+        const nextOnline = !item.isOnline;
+        const currentRate = parseFloat(String(item.r));
+        const hasRate = !isNaN(currentRate) && String(item.r ?? '').trim() !== '';
+        let nextRate: string | number = item.r;
+        if (hasRate) {
+          nextRate = nextOnline ? Math.max(0, currentRate - 90) : currentRate + 90;
+        }
+        return {
+          ...item,
+          isOnline: nextOnline,
+          r: nextRate,
+        };
+      })
+    );
   };
 
   const resetNotes = () => {
@@ -404,6 +478,7 @@ export default function MainSheetTab({
           d: c.d,
           q: Number(c.q) || 0,
           r: Number(c.r) || 0,
+          isOnline: Boolean(c.isOnline),
         })),
         prevAmounts: prevRows.map((p) => {
           const amt = getAmountFromRow(p);
@@ -499,6 +574,7 @@ export default function MainSheetTab({
           d: c.d,
           q: Number(c.q) || 0,
           r: Number(c.r) || 0,
+          isOnline: Boolean(c.isOnline),
         })),
         noteData,
         printTime: new Date().toLocaleString('en-GB'),
@@ -970,7 +1046,7 @@ export default function MainSheetTab({
 
           {/* Expenses & Costs Card */}
 
-          <div className="glass-card">
+          <div className="glass-card" style={{ overflow: 'visible', zIndex: 20 }}>
             <div
               style={{
                 display: 'flex',
@@ -1022,7 +1098,7 @@ export default function MainSheetTab({
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '120px 1fr 75px 95px 90px 38px',
+                  gridTemplateColumns: '110px 1fr 68px 88px 66px 85px 36px',
                   gap: '8px',
                   fontSize: '11px',
                   color: 'var(--text-faint)',
@@ -1034,6 +1110,7 @@ export default function MainSheetTab({
                 <span>{isBn ? 'বিবরণ' : 'Description'}</span>
                 <span>{isBn ? 'পরিমাণ' : 'Qty'}</span>
                 <span>{isBn ? 'দর (৳)' : 'Rate (৳)'}</span>
+                <span style={{ textAlign: 'center' }}>{isBn ? 'অনলাইন' : 'Online'}</span>
                 <span style={{ textAlign: 'right' }}>
                   {isBn ? 'মোট' : 'Total'}
                 </span>
@@ -1050,28 +1127,105 @@ export default function MainSheetTab({
                     key={idx}
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: '120px 1fr 75px 95px 90px 38px',
+                      gridTemplateColumns: '110px 1fr 68px 88px 66px 85px 36px',
                       gap: '8px',
                       alignItems: 'center',
                     }}
                   >
-                    <input
-                      type="text"
-                      placeholder={isBn ? 'কোচ নং' : 'Coach No'}
-                      value={row.coachNo || ''}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        setCostRows((prev) =>
-                          prev.map((item, i) =>
-                            i === idx ? { ...item, coachNo: value } : item
-                          )
-                        );
-                      }}
-                      style={{
-                        padding: '9px 10px',
-                        fontFamily: 'var(--font-mono)',
-                      }}
-                    />
+                    <div style={{ position: 'relative' }}>
+                      <input
+                        type="text"
+                        placeholder={isBn ? 'কোচ নং' : 'Coach No'}
+                        value={row.coachNo || ''}
+                        onFocus={() => setActiveCoachRow(idx)}
+                        onBlur={() => {
+                          setTimeout(() => {
+                            setActiveCoachRow((prev) => (prev === idx ? null : prev));
+                          }, 120);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') setActiveCoachRow(null);
+                        }}
+                        onChange={(e) => handleCoachNoChange(idx, e.target.value)}
+                        style={{
+                          padding: '9px 10px',
+                          fontFamily: 'var(--font-mono)',
+                          width: '100%',
+                        }}
+                      />
+
+                      {activeCoachRow === idx &&
+                        String(row.coachNo || '').trim().length >= 2 &&
+                        (() => {
+                          const query = String(row.coachNo || '').trim().toLowerCase();
+                          const matches = coaches.filter((c) =>
+                            String(c.coachNo || '').trim().toLowerCase().startsWith(query)
+                          );
+                          if (matches.length === 0) return null;
+                          return (
+                            <div
+                              style={{
+                                position: 'absolute',
+                                top: 'calc(100% + 4px)',
+                                left: 0,
+                                minWidth: '300px',
+                                maxHeight: '220px',
+                                overflowY: 'auto',
+                                background: 'var(--bg-input)',
+                                border: '1px solid var(--border-hover)',
+                                borderRadius: '10px',
+                                boxShadow: '0 14px 32px rgba(0, 0, 0, 0.55)',
+                                zIndex: 100,
+                                padding: '4px',
+                              }}
+                            >
+                              {matches.map((c) => (
+                                <button
+                                  key={c._id || c.coachNo}
+                                  type="button"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    selectCoachPreset(idx, c);
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    textAlign: 'left',
+                                    padding: '8px 10px',
+                                    border: 'none',
+                                    background: 'transparent',
+                                    color: 'var(--text-main)',
+                                    borderRadius: '7px',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: '10px',
+                                    fontSize: '12px',
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)';
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = 'transparent';
+                                  }}
+                                >
+                                  <div>
+                                    <span style={{ fontWeight: '800', fontFamily: 'var(--font-mono)' }}>
+                                      {c.coachNo}
+                                    </span>
+                                    <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>
+                                      {c.startingPoint} → {c.endingPoint} ({c.departure})
+                                    </span>
+                                  </div>
+                                  <span style={{ fontWeight: '800', fontFamily: 'var(--font-mono)', color: 'var(--warning)' }}>
+                                    ৳{c.rate}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          );
+                        })()}
+                    </div>
 
                     <input
                       type="text"
@@ -1128,6 +1282,31 @@ export default function MainSheetTab({
                         padding: '9px 8px',
                       }}
                     />
+
+                    <button
+                      type="button"
+                      onClick={() => toggleRowOnline(idx)}
+                      title={isBn ? 'অনলাইন হলে ৯০৳ কমবে' : 'Toggle Online (-৳90 line cost)'}
+                      style={{
+                        padding: '8px 6px',
+                        fontSize: '11px',
+                        fontWeight: '800',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        border: row.isOnline
+                          ? '1px solid var(--success)'
+                          : '1px solid var(--border-subtle)',
+                        background: row.isOnline
+                          ? 'rgba(16, 185, 129, 0.16)'
+                          : 'rgba(255, 255, 255, 0.04)',
+                        color: row.isOnline ? 'var(--success)' : 'var(--text-faint)',
+                        transition: 'all 0.15s ease',
+                        whiteSpace: 'nowrap',
+                        textAlign: 'center',
+                      }}
+                    >
+                      {row.isOnline ? (isBn ? 'অনলাইন' : 'Online') : (isBn ? 'অফ' : 'Off')}
+                    </button>
 
                     <div
                       style={{

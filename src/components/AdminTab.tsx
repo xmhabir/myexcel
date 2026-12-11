@@ -20,6 +20,8 @@ import {
   Printer,
   Plus,
   Loader2,
+  Bus,
+  X,
 } from 'lucide-react';
 
 interface AdminTabProps {
@@ -55,6 +57,21 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
   // New counter state
   const [newCounterName, setNewCounterName] = useState('');
 
+  // Coach management state
+  const [coaches, setCoaches] = useState<any[]>([]);
+  const [isLoadingCoaches, setIsLoadingCoaches] = useState<boolean>(true);
+  const [coachSearch, setCoachSearch] = useState<string>('');
+  const [newCoachNo, setNewCoachNo] = useState('');
+  const [newCoachStart, setNewCoachStart] = useState('');
+  const [newCoachEnd, setNewCoachEnd] = useState('');
+  const [newCoachDep, setNewCoachDep] = useState('');
+  const [newCoachDesc, setNewCoachDesc] = useState('');
+  const [newCoachRate, setNewCoachRate] = useState('');
+  const [isAddingCoach, setIsAddingCoach] = useState(false);
+  const [isSeedingCoaches, setIsSeedingCoaches] = useState(false);
+  const [editingCoachId, setEditingCoachId] = useState<string | null>(null);
+  const [coachEditForm, setCoachEditForm] = useState<any>({});
+
   // Editable staff changes mapping
   const [staffEdits, setStaffEdits] = useState<Record<string, any>>({});
 
@@ -89,6 +106,9 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
 
       // 4. Reports
       loadReports();
+
+      // 5. Coaches
+      loadCoaches();
     } catch (err) {
       console.error('Error loading admin data:', err);
     } finally {
@@ -253,6 +273,149 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
       }
     } catch {}
   };
+
+  // Coach management
+  const loadCoaches = async () => {
+    setIsLoadingCoaches(true);
+    try {
+      const res = await fetch('/api/coaches');
+      const data = await res.json();
+      if (data?.success && data.coaches) {
+        setCoaches(data.coaches);
+      }
+    } catch (err) {
+      console.error('Error loading coaches:', err);
+    } finally {
+      setIsLoadingCoaches(false);
+    }
+  };
+
+  const handleSeedCoaches = async () => {
+    setIsSeedingCoaches(true);
+    try {
+      const res = await fetch('/api/coaches/seed', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        await loadCoaches();
+        alert(`Coaches synced: ${data.total} presets in database.`);
+      } else {
+        alert(data.message || 'Failed to seed coaches');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Failed to seed coaches');
+    } finally {
+      setIsSeedingCoaches(false);
+    }
+  };
+
+  const handleAddCoach = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCoachNo.trim() || !newCoachStart.trim() || !newCoachEnd.trim() || !newCoachDep.trim()) {
+      alert('Coach No, Starting Point, Ending Point, and Departure are required.');
+      return;
+    }
+
+    setIsAddingCoach(true);
+    try {
+      const res = await fetch('/api/coaches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          coachNo: newCoachNo.trim(),
+          startingPoint: newCoachStart.trim(),
+          endingPoint: newCoachEnd.trim(),
+          departure: newCoachDep.trim(),
+          description: newCoachDesc.trim() || newCoachEnd.trim(),
+          rate: Number(newCoachRate) || 0,
+        }),
+      });
+      const data = await res.json();
+      if (data.success && data.coach) {
+        setCoaches((prev) => [...prev, data.coach].sort((a, b) => a.coachNo.localeCompare(b.coachNo)));
+        setNewCoachNo('');
+        setNewCoachStart('');
+        setNewCoachEnd('');
+        setNewCoachDep('');
+        setNewCoachDesc('');
+        setNewCoachRate('');
+      } else {
+        alert(data.message || 'Failed to add coach');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error adding coach');
+    } finally {
+      setIsAddingCoach(false);
+    }
+  };
+
+  const startEditCoach = (coach: any) => {
+    setEditingCoachId(coach._id);
+    setCoachEditForm({
+      coachNo: coach.coachNo || '',
+      startingPoint: coach.startingPoint || '',
+      endingPoint: coach.endingPoint || '',
+      departure: coach.departure || '',
+      description: coach.description || '',
+      rate: String(coach.rate ?? 0),
+    });
+  };
+
+  const handleSaveCoachEdit = async (id: string) => {
+    try {
+      const res = await fetch(`/api/coaches/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          coachNo: String(coachEditForm.coachNo || '').trim(),
+          startingPoint: String(coachEditForm.startingPoint || '').trim(),
+          endingPoint: String(coachEditForm.endingPoint || '').trim(),
+          departure: String(coachEditForm.departure || '').trim(),
+          description: String(coachEditForm.description || '').trim() || String(coachEditForm.endingPoint || '').trim(),
+          rate: Number(coachEditForm.rate) || 0,
+        }),
+      });
+      const data = await res.json();
+      if (data.success && data.coach) {
+        setCoaches((prev) =>
+          prev
+            .map((c) => (c._id === id ? data.coach : c))
+            .sort((a, b) => a.coachNo.localeCompare(b.coachNo))
+        );
+        setEditingCoachId(null);
+      } else {
+        alert(data.message || 'Failed to update coach');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error updating coach');
+    }
+  };
+
+  const handleDeleteCoach = async (id: string, coachNo: string) => {
+    if (!confirm(`Delete coach preset "${coachNo}"?`)) return;
+    try {
+      const res = await fetch(`/api/coaches/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) {
+        setCoaches((prev) => prev.filter((c) => c._id !== id));
+      } else {
+        alert(data.message || 'Failed to delete coach');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error deleting coach');
+    }
+  };
+
+  const filteredCoaches = coaches.filter((c) => {
+    const q = coachSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      c.coachNo?.toLowerCase().includes(q) ||
+      c.startingPoint?.toLowerCase().includes(q) ||
+      c.endingPoint?.toLowerCase().includes(q) ||
+      c.departure?.toLowerCase().includes(q) ||
+      c.description?.toLowerCase().includes(q)
+    );
+  });
 
   // Delete report
   const handleDeleteReport = async (id: string) => {
@@ -778,6 +941,348 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
               </button>
             </form>
           </div>
+        </div>
+      </div>
+
+      {/* Manage Coaches Section */}
+      <div className="glass-card">
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+            marginBottom: '18px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Bus size={20} color="var(--accent)" />
+            <h3 style={{ fontSize: '18px', fontWeight: '800', margin: 0 }}>
+              {isBn ? 'কোচ প্রিসেট পরিচালনা (Manage Coaches)' : 'Manage Coaches'}
+            </h3>
+            <span className="badge badge-accent">{coaches.length}</span>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleSeedCoaches}
+            disabled={isSeedingCoaches}
+          >
+            {isSeedingCoaches ? (
+              <Loader2 className="spinner-icon" size={14} />
+            ) : (
+              <Plus size={14} />
+            )}
+            {isBn ? 'ডিফল্ট কোচ সিড করুন' : 'Sync Default Presets'}
+          </button>
+        </div>
+
+        {/* Add Coach Form */}
+        <form
+          onSubmit={handleAddCoach}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+            gap: '10px',
+            padding: '14px',
+            background: 'rgba(255, 255, 255, 0.03)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: '12px',
+            marginBottom: '16px',
+            alignItems: 'end',
+          }}
+        >
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-faint)', marginBottom: '4px', fontWeight: '700' }}>
+              {isBn ? 'কোচ নং' : 'Coach No'}
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. 14399"
+              value={newCoachNo}
+              onChange={(e) => setNewCoachNo(e.target.value)}
+              required
+              style={{ fontSize: '13px', padding: '8px 10px', fontFamily: 'var(--font-mono)' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-faint)', marginBottom: '4px', fontWeight: '700' }}>
+              {isBn ? 'শুরুর স্থান' : 'Starting Point'}
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Gulistan"
+              value={newCoachStart}
+              onChange={(e) => setNewCoachStart(e.target.value)}
+              required
+              style={{ fontSize: '13px', padding: '8px 10px' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-faint)', marginBottom: '4px', fontWeight: '700' }}>
+              {isBn ? 'গন্তব্য' : 'Ending Point'}
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Benapole"
+              value={newCoachEnd}
+              onChange={(e) => {
+                setNewCoachEnd(e.target.value);
+                if (!newCoachDesc) setNewCoachDesc('');
+              }}
+              required
+              style={{ fontSize: '13px', padding: '8px 10px' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-faint)', marginBottom: '4px', fontWeight: '700' }}>
+              {isBn ? 'ছাড়ার সময়' : 'Departure'}
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. 6:40 AM"
+              value={newCoachDep}
+              onChange={(e) => setNewCoachDep(e.target.value)}
+              required
+              style={{ fontSize: '13px', padding: '8px 10px' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-faint)', marginBottom: '4px', fontWeight: '700' }}>
+              {isBn ? 'বিবরণ' : 'Description'}
+            </label>
+            <input
+              type="text"
+              placeholder={newCoachEnd || 'Auto from Ending Point'}
+              value={newCoachDesc}
+              onChange={(e) => setNewCoachDesc(e.target.value)}
+              style={{ fontSize: '13px', padding: '8px 10px' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-faint)', marginBottom: '4px', fontWeight: '700' }}>
+              {isBn ? 'লাইন খরচ / দর (৳)' : 'Line Cost / Rate (৳)'}
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              placeholder="e.g. 3935"
+              value={newCoachRate}
+              onChange={(e) => setNewCoachRate(e.target.value)}
+              required
+              style={{ fontSize: '13px', padding: '8px 10px', fontFamily: 'var(--font-mono)' }}
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="btn btn-primary btn-sm"
+            style={{ height: '36px' }}
+            disabled={isAddingCoach}
+          >
+            {isAddingCoach ? (
+              <Loader2 className="spinner-icon" size={14} />
+            ) : (
+              <Plus size={14} />
+            )}
+            {isBn ? 'কোচ যোগ করুন' : 'Add Coach'}
+          </button>
+        </form>
+
+        {/* Search Coaches */}
+        <div style={{ position: 'relative', marginBottom: '14px' }}>
+          <Search
+            size={16}
+            style={{
+              position: 'absolute',
+              left: '12px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--text-faint)',
+            }}
+          />
+          <input
+            type="text"
+            placeholder={
+              isBn
+                ? 'কোচ নং, রুট, সময় বা বিবরণ দিয়ে খুঁজুন...'
+                : 'Search coaches by Coach No, Starting Point, Ending Point, Departure, or Description...'
+            }
+            value={coachSearch}
+            onChange={(e) => setCoachSearch(e.target.value)}
+            style={{ paddingLeft: '38px', fontSize: '13px' }}
+          />
+        </div>
+
+        {/* Coaches Table */}
+        <div className="table-container" style={{ maxHeight: '420px', overflowY: 'auto' }}>
+          <table className="custom-table">
+            <thead>
+              <tr>
+                <th>{isBn ? 'কোচ নং' : 'Coach No'}</th>
+                <th>{isBn ? 'শুরুর স্থান' : 'Starting Point'}</th>
+                <th>{isBn ? 'গন্তব্য' : 'Ending Point'}</th>
+                <th>{isBn ? 'ছাড়ার সময়' : 'Departure'}</th>
+                <th>{isBn ? 'বিবরণ' : 'Description'}</th>
+                <th style={{ textAlign: 'right' }}>{isBn ? 'লাইন খরচ (৳)' : 'Rate (৳)'}</th>
+                <th style={{ textAlign: 'center' }}>{isBn ? 'অ্যাকশন' : 'Actions'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoadingCoaches ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                    <Loader2 className="spinner-icon" size={20} style={{ display: 'inline', marginRight: '8px' }} />
+                    {isBn ? 'কোচ তালিকা লোড হচ্ছে...' : 'Loading coaches...'}
+                  </td>
+                </tr>
+              ) : filteredCoaches.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                    {isBn ? 'কোনো কোচ পাওয়া যায়নি' : 'No coaches found'}
+                  </td>
+                </tr>
+              ) : (
+                filteredCoaches.map((coach) => {
+                  const isEditing = editingCoachId === coach._id;
+
+                  return (
+                    <tr key={coach._id}>
+                      <td style={{ fontFamily: 'var(--font-mono)', fontWeight: '800' }}>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={coachEditForm.coachNo}
+                            onChange={(e) => setCoachEditForm((p: any) => ({ ...p, coachNo: e.target.value }))}
+                            style={{ fontSize: '12px', padding: '5px 8px', width: '90px', fontFamily: 'var(--font-mono)' }}
+                          />
+                        ) : (
+                          coach.coachNo
+                        )}
+                      </td>
+                      <td>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={coachEditForm.startingPoint}
+                            onChange={(e) => setCoachEditForm((p: any) => ({ ...p, startingPoint: e.target.value }))}
+                            style={{ fontSize: '12px', padding: '5px 8px' }}
+                          />
+                        ) : (
+                          coach.startingPoint
+                        )}
+                      </td>
+                      <td>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={coachEditForm.endingPoint}
+                            onChange={(e) => setCoachEditForm((p: any) => ({ ...p, endingPoint: e.target.value }))}
+                            style={{ fontSize: '12px', padding: '5px 8px' }}
+                          />
+                        ) : (
+                          coach.endingPoint
+                        )}
+                      </td>
+                      <td style={{ fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={coachEditForm.departure}
+                            onChange={(e) => setCoachEditForm((p: any) => ({ ...p, departure: e.target.value }))}
+                            style={{ fontSize: '12px', padding: '5px 8px', width: '100px' }}
+                          />
+                        ) : (
+                          coach.departure
+                        )}
+                      </td>
+                      <td>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={coachEditForm.description}
+                            onChange={(e) => setCoachEditForm((p: any) => ({ ...p, description: e.target.value }))}
+                            style={{ fontSize: '12px', padding: '5px 8px' }}
+                          />
+                        ) : (
+                          coach.description
+                        )}
+                      </td>
+                      <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: '800', color: 'var(--warning)' }}>
+                        {isEditing ? (
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={coachEditForm.rate}
+                            onChange={(e) => setCoachEditForm((p: any) => ({ ...p, rate: e.target.value }))}
+                            style={{ fontSize: '12px', padding: '5px 8px', width: '90px', textAlign: 'right', fontFamily: 'var(--font-mono)' }}
+                          />
+                        ) : (
+                          `৳ ${Number(coach.rate || 0).toLocaleString()}`
+                        )}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <div style={{ display: 'inline-flex', gap: '6px' }}>
+                          {isEditing ? (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                style={{ padding: '5px 9px', fontSize: '12px' }}
+                                onClick={() => handleSaveCoachEdit(coach._id)}
+                                title="Save"
+                              >
+                                <Save size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                style={{ padding: '5px 9px', fontSize: '12px' }}
+                                onClick={() => setEditingCoachId(null)}
+                                title="Cancel"
+                              >
+                                <X size={13} />
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                style={{ padding: '5px 9px', fontSize: '12px' }}
+                                onClick={() => startEditCoach(coach)}
+                                title="Edit"
+                              >
+                                <Edit3 size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                style={{ padding: '5px 9px', fontSize: '12px' }}
+                                onClick={() => handleDeleteCoach(coach._id, coach.coachNo)}
+                                title="Delete"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

@@ -11,7 +11,7 @@ interface PrintSheetProps {
   shift: string;
   sales: number;
   prevAmounts: Array<{ d: string; r: number }>;
-  costs: Array<{ coachNo?: string; d: string; q: number; r: number }>;
+  costs: Array<{ coachNo?: string; d: string; q: number; r: number; isOnline?: boolean }>;
   loanGiven?: Array<{ d: string; r: number }>;
   noteData: Record<string, number>;
   printTime: string;
@@ -165,7 +165,14 @@ export default function PrintSheet({
             <tr key={`cost-${idx}`} style={{ pageBreakInside: 'avoid' }}>
               <td style={{ border: '2px solid #000', padding: '8px 6px', textAlign: 'center', fontSize: '22px', fontWeight: '700' }}>{idx + 1}</td>
               <td style={{ border: '2px solid #000', padding: '8px 8px', textAlign: 'center', fontSize: '22px', fontWeight: '900' }}>{c.coachNo || '-'}</td>
-              <td style={{ border: '2px solid #000', padding: '8px 10px', fontSize: '22px', fontWeight: '700' }}>{c.d || 'Cost Item'}</td>
+              <td style={{ border: '2px solid #000', padding: '8px 10px', fontSize: '22px', fontWeight: '700' }}>
+                {c.d || 'Cost Item'}
+                {c.isOnline && (
+                  <span style={{ fontSize: '15px', fontWeight: '600', marginLeft: '6px' }}>
+                    (online)
+                  </span>
+                )}
+              </td>
               <td style={{ border: '2px solid #000', padding: '8px 8px', textAlign: 'center', fontSize: '22px', fontWeight: '700' }}>{c.q}</td>
               <td style={{ border: '2px solid #000', padding: '8px 10px', textAlign: 'right', fontSize: '22px', fontWeight: '700' }}>{Number(c.r).toFixed(2)}</td>
               <td style={{ border: '2px solid #000', padding: '8px 10px', textAlign: 'right', fontSize: '22px', fontWeight: '900' }}>{(Number(c.q) * Number(c.r)).toFixed(2)}</td>

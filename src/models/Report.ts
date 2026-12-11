@@ -5,6 +5,7 @@ export interface ICostItem {
   d: string; // Description
   q: number; // Quantity
   r: number; // Rate
+  isOnline?: boolean; // Online booking discount (-90 tk)
 }
 
 export interface IPrevItem {
@@ -55,6 +56,7 @@ const ReportSchema: Schema = new Schema(
         d: { type: String, default: '' },
         q: { type: Number, default: 0 },
         r: { type: Number, default: 0 },
+        isOnline: { type: Boolean, default: false },
       },
     ],
     prevAmounts: [
