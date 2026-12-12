@@ -144,17 +144,6 @@ export default function DashboardTab({
                 boxShadow: '0 2px 8px rgba(0, 0, 0, 0.4)',
               }}
             />
-            <span
-              className="radar-dot"
-              style={{
-                background: user?.status === 'On' ? 'var(--success)' : 'var(--danger)',
-                position: 'absolute',
-                bottom: '2px',
-                right: '2px',
-                width: '9px',
-                height: '9px',
-              }}
-            />
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '3px' }}>

@@ -23,6 +23,7 @@ import {
   Bus,
   X,
 } from 'lucide-react';
+import CustomSelect from '@/components/CustomSelect';
 
 interface AdminTabProps {
   user: any;
@@ -556,20 +557,18 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
               style={{ width: '150px', padding: '8px 12px', fontSize: '13px' }}
             />
 
-            <select
+            <CustomSelect
               value={filterStaff}
-              onChange={(e) => setFilterStaff(e.target.value)}
+              onChange={(val) => setFilterStaff(val)}
+              placeholder={`-- ${isBn ? 'সকল স্টাফ' : 'All Staff'} --`}
+              options={[
+                { value: '', label: `-- ${isBn ? 'সকল স্টাফ' : 'All Staff'} --` },
+                ...staffList
+                  .filter((s) => s.role !== 'admin')
+                  .map((s) => ({ value: s.fullName, label: s.fullName })),
+              ]}
               style={{ width: '180px', padding: '8px 12px', fontSize: '13px' }}
-            >
-              <option value="">-- {isBn ? 'সকল স্টাফ' : 'All Staff'} --</option>
-              {staffList
-                .filter((s) => s.role !== 'admin')
-                .map((s) => (
-                  <option key={s._id} value={s.fullName}>
-                    {s.fullName}
-                  </option>
-                ))}
-            </select>
+            />
 
             <button className="btn btn-primary btn-sm" onClick={handleApplyFilter}>
               <Filter size={14} /> {isBn ? 'ফিল্টার প্রয়োগ' : 'Apply'}
@@ -785,19 +784,20 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
 
                       {/* Status toggle & Actions */}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <select
+                        <CustomSelect
                           value={currentStatus}
-                          onChange={(e) => handleStaffFieldChange(staff._id, 'status', e.target.value)}
+                          onChange={(val) => handleStaffFieldChange(staff._id, 'status', val)}
+                          options={[
+                            { value: 'On', label: 'Status: ON (Active)' },
+                            { value: 'Off', label: 'Status: OFF (Disabled)' },
+                          ]}
                           style={{
-                            padding: '8px',
+                            padding: '8px 10px',
                             fontSize: '12px',
                             fontWeight: '700',
                             borderColor: currentStatus === 'On' ? 'var(--success)' : 'var(--danger)',
                           }}
-                        >
-                          <option value="On">Status: ON (Active)</option>
-                          <option value="Off">Status: OFF (Disabled)</option>
-                        </select>
+                        />
 
                         <div style={{ display: 'flex', gap: '6px' }}>
                           <button
@@ -916,14 +916,15 @@ export default function AdminTab({ user, lang, onEditReport, onPrintReport }: Ad
                 value={newPosition}
                 onChange={(e) => setNewPosition(e.target.value)}
               />
-              <select value={newLoc} onChange={(e) => setNewLoc(e.target.value)}>
-                <option value="">-- {isBn ? 'কাউন্টার নির্ধারণ' : 'Assign Counter'} --</option>
-                {counters.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <CustomSelect
+                value={newLoc}
+                onChange={(val) => setNewLoc(val)}
+                placeholder={`-- ${isBn ? 'কাউন্টার নির্ধারণ' : 'Assign Counter'} --`}
+                options={[
+                  { value: '', label: `-- ${isBn ? 'কাউন্টার নির্ধারণ' : 'Assign Counter'} --` },
+                  ...counters.map((c) => ({ value: c, label: c })),
+                ]}
+              />
 
               <button
                 type="submit"

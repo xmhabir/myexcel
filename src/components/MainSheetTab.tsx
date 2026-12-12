@@ -22,6 +22,7 @@ import {
   Coins,
   Copy,
 } from 'lucide-react';
+import CustomSelect from '@/components/CustomSelect';
 
 interface CostRow {
   coachNo?: string;
@@ -590,23 +591,24 @@ export default function MainSheetTab({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.15 }}
-      style={{ maxWidth: '1440px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}
+      style={{ maxWidth: '1320px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '12px' }}
     >
       {/* Top Header Card with Integrated Shift & Location Details */}
       <div
         className="glass-card"
         style={{
-          padding: '16px 20px',
+          padding: '10px 16px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '14px',
+          gap: '8px',
+          borderRadius: '16px',
           border: '1.5px solid var(--border-subtle)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <div>
-            <h1 style={{ fontSize: '22px', fontWeight: '900', letterSpacing: '-0.5px', display: 'flex', alignItems: 'center', gap: '10px', margin: 0 }}>
-              <FileText size={22} color="var(--accent)" />
+            <h1 style={{ fontSize: '18px', fontWeight: '900', letterSpacing: '-0.4px', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+              <FileText size={18} color="var(--accent)" />
               {docId
                 ? isBn
                   ? '📝 স্টেটমেন্ট সম্পাদনা'
@@ -615,11 +617,6 @@ export default function MainSheetTab({
                   ? '🧾 প্রধান পাতা (দৈনিক ক্যাশ হিসাব)'
                   : '🧾 Daily Cash Statement'}
             </h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: '12px', margin: '4px 0 0 0' }}>
-              {isBn
-                ? 'বাম পাশে স্টিকি নোট ক্যাশ • মাঝখানে এন্ট্রি ফর্ম • ডান পাশে স্টিকি লাইভ ক্যালকুলেটর'
-                : 'Sticky Notes on Left • Form Entry in Center • Sticky Live Calculator on Right'}
-            </p>
           </div>
 
           {/* Auto-Save Status Badge & Controls */}
@@ -679,12 +676,12 @@ export default function MainSheetTab({
 
             {onNewSheet && (
               <button
-                className="btn btn-primary btn-sm"
+                className="btn btn-secondary btn-sm"
                 onClick={onNewSheet}
                 title="Create a brand new blank sheet"
-                style={{ padding: '6px 14px', fontSize: '12px', fontWeight: '800' }}
+                style={{ padding: '6px 14px', fontSize: '12px', fontWeight: '700' }}
               >
-                <Plus size={13} /> {isBn ? 'নতুন শীট' : '+ New Sheet'}
+                <Plus size={13} /> {isBn ? 'নতুন শীট' : 'New Sheet'}
               </button>
             )}
           </div>
@@ -695,55 +692,54 @@ export default function MainSheetTab({
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: '12px',
-            paddingTop: '12px',
+            gap: '10px',
+            paddingTop: '8px',
             borderTop: '1px solid var(--border-subtle)',
           }}
         >
           <div>
-            <label style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
+            <label style={{ fontSize: '10px', fontWeight: '800', color: 'var(--text-muted)', display: 'block', marginBottom: '3px' }}>
               {isBn ? 'তারিখ (Sheet Date)' : 'Sheet Date'}
             </label>
             <input
               type="date"
               value={sheetDate}
               onChange={(e) => setSheetDate(e.target.value)}
-              style={{ fontWeight: '700', padding: '8px 12px', fontSize: '13px', borderRadius: '10px' }}
+              style={{ fontWeight: '700', padding: '5px 10px', fontSize: '12.5px', borderRadius: '8px', height: '32px' }}
             />
           </div>
 
           <div>
-            <label style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
+            <label style={{ fontSize: '10px', fontWeight: '800', color: 'var(--text-muted)', display: 'block', marginBottom: '3px' }}>
               {isBn ? 'কাউন্টার লোকেশন (Location)' : 'Counter Location'}
             </label>
-            <select
+            <CustomSelect
               value={selectedLoc}
-              onChange={(e) => setSelectedLoc(e.target.value)}
-              style={{ fontWeight: '700', padding: '8px 12px', fontSize: '13px', borderRadius: '10px' }}
-            >
-              <option value="">-- Select Location --</option>
-              {counters.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedLoc(val)}
+              placeholder="-- Select Location --"
+              options={[
+                { value: '', label: '-- Select Location --' },
+                ...counters.map((c) => ({ value: c, label: c })),
+              ]}
+              style={{ fontWeight: '700', padding: '5px 10px', fontSize: '12.5px', borderRadius: '8px', height: '32px' }}
+            />
           </div>
 
           <div>
-            <label style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
+            <label style={{ fontSize: '10px', fontWeight: '800', color: 'var(--text-muted)', display: 'block', marginBottom: '3px' }}>
               {isBn ? 'ডিউটি শিফট (Shift)' : 'Duty Shift'}
             </label>
-            <select
+            <CustomSelect
               value={shift}
-              onChange={(e) => setShift(e.target.value)}
-              style={{ fontWeight: '700', padding: '8px 12px', fontSize: '13px', borderRadius: '10px' }}
-            >
-              <option value="Morning">Morning</option>
-              <option value="Evening">Evening</option>
-              <option value="Morning & Evening (Both)">Morning & Evening</option>
-              <option value="Night">Night</option>
-            </select>
+              onChange={(val) => setShift(val)}
+              options={[
+                { value: 'Morning', label: 'Morning' },
+                { value: 'Evening', label: 'Evening' },
+                { value: 'Morning & Evening (Both)', label: 'Morning & Evening' },
+                { value: 'Night', label: 'Night' },
+              ]}
+              style={{ fontWeight: '700', padding: '5px 10px', fontSize: '12.5px', borderRadius: '8px', height: '32px' }}
+            />
           </div>
         </div>
       </div>
@@ -769,14 +765,7 @@ export default function MainSheetTab({
           Center: Main Entry Form (Sales, Previous, Costs)
           Right: Sticky Live Calculator
       */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '320px 1fr 340px',
-          gap: '20px',
-          alignItems: 'start',
-        }}
-      >
+      <div className="workstation-grid">
         {/* ================= COLUMN 1 (LEFT): DESK NOTE CALCULATOR (STANDALONE TOOL) ================= */}
         <div
           style={{
@@ -803,8 +792,8 @@ export default function MainSheetTab({
               </div>
 
               <button
-                className="btn btn-sm"
-                style={{ background: 'rgba(244, 63, 94, 0.1)', color: 'var(--danger)', border: '1px solid rgba(244, 63, 94, 0.3)', padding: '3px 8px', fontSize: '11px' }}
+                className="btn btn-soft-danger btn-sm"
+                style={{ padding: '3px 9px', fontSize: '11px' }}
                 onClick={resetNotes}
                 title="Reset note counts"
               >
@@ -815,7 +804,7 @@ export default function MainSheetTab({
             {/* Total Note Cash Callout Box */}
             <div
               style={{
-                background: 'rgba(255, 255, 255, 0.04)',
+                background: 'rgba(128, 128, 128, 0.06)',
                 border: '1px solid var(--border-subtle)',
                 borderRadius: '12px',
                 padding: '12px 14px',
@@ -894,13 +883,13 @@ export default function MainSheetTab({
         </div>
 
         {/* ================= COLUMN 2 (CENTER): MAIN ENTRY FORM ================= */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
 
           {/* Today Total Sales Card (Sticky) */}
           <div
             className="glass-card"
             style={{
-              padding: '14px 18px',
+              padding: '10px 14px',
               position: 'sticky',
               top: '80px',
               zIndex: 25,
@@ -910,8 +899,8 @@ export default function MainSheetTab({
               border: '1px solid var(--border-hover)',
             }}
           >
-            <label style={{ fontSize: '14px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-              <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.1)', color: 'var(--text-main)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>1</span>
+            <label style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+              <span className="step-badge">1</span>
               {isBn ? 'আজকের মোট বিক্রয় (TOTAL SALES ৳)' : 'TODAY TOTAL SALES AMOUNT (৳)'}
             </label>
             <input
@@ -920,38 +909,38 @@ export default function MainSheetTab({
               value={sales}
               onChange={(e) => setSales(e.target.value)}
               style={{
-                fontSize: '18px',
+                fontSize: '16px',
                 fontWeight: '900',
                 fontFamily: 'var(--font-mono)',
-                border: '1px solid var(--border-hover)',
+                border: '1px solid var(--border-input)',
                 color: 'var(--text-main)',
                 background: 'var(--bg-input)',
-                padding: '10px 14px',
-                borderRadius: '12px',
+                padding: '7px 12px',
+                borderRadius: '10px',
               }}
             />
           </div>
 
           {/* Previous Amount (Income) Card */}
-          <div className="glass-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h3 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.1)', color: 'var(--text-main)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>2</span>
+          <div className="glass-card" style={{ padding: '10px 14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <h3 style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                <span className="step-badge">2</span>
                 {isBn ? 'লোন নেওয়া হয়েছে (Loan Taken Income)' : 'Loan Taken (Income)'}
               </h3>
-              <button className="btn btn-secondary btn-sm" onClick={addPrevRow} style={{ padding: '5px 10px', fontSize: '12px' }}>
-                <Plus size={13} /> {isBn ? 'জমা যোগ করুন' : 'Add Prev'}
+              <button className="btn btn-secondary btn-sm" onClick={addPrevRow} style={{ padding: '3px 9px', fontSize: '11px' }}>
+                <Plus size={12} /> {isBn ? 'জমা যোগ করুন' : 'Add Prev'}
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px 38px', gap: '8px', fontSize: '11px', color: 'var(--text-faint)', fontWeight: '800', textTransform: 'uppercase' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 130px 32px', gap: '6px', fontSize: '10px', color: 'var(--text-faint)', fontWeight: '800', textTransform: 'uppercase' }}>
                 <span>{isBn ? 'বিবরণ (কার থেকে নেওয়া)' : 'Description / Source'}</span>
                 <span>{isBn ? 'টাকা (৳)' : 'Amount (৳)'}</span>
                 <span></span>
               </div>
               {prevRows.map((row, idx) => (
-                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 140px 38px', gap: '8px' }}>
+                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 130px 32px', gap: '6px', alignItems: 'center' }}>
                   <input
                     type="text"
                     placeholder={isBn ? 'কার কাছ থেকে নেওয়া (নাম/বিবরণ)' : 'Person / Source Description'}
@@ -962,7 +951,7 @@ export default function MainSheetTab({
                         prev.map((item, i) => (i === idx ? { ...item, d: value } : item))
                       );
                     }}
-                    style={{ padding: '9px 12px' }}
+                    style={{ padding: '6px 10px', fontSize: '13px' }}
                   />
                   <input
                     type="number"
@@ -974,11 +963,11 @@ export default function MainSheetTab({
                         prev.map((item, i) => (i === idx ? { ...item, r: value } : item))
                       );
                     }}
-                    style={{ fontWeight: '700', fontFamily: 'var(--font-mono)', padding: '9px 12px' }}
+                    style={{ fontWeight: '700', fontFamily: 'var(--font-mono)', padding: '6px 10px', fontSize: '13px' }}
                   />
                   <button
-                    className="btn btn-danger btn-sm"
-                    style={{ padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    className="btn btn-soft-danger btn-sm"
+                    style={{ padding: '0', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     onClick={() => removePrevRow(idx)}
                   >
                     <Trash2 size={13} />
@@ -989,25 +978,25 @@ export default function MainSheetTab({
           </div>
 
           {/* Loan Given (Expense) Card */}
-          <div className="glass-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h3 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.1)', color: 'var(--text-main)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>3</span>
+          <div className="glass-card" style={{ padding: '10px 14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <h3 style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                <span className="step-badge">3</span>
                 {isBn ? 'লোন দেওয়া হয়েছে (Loan Given Expense)' : 'Loan Given (Expense)'}
               </h3>
-              <button className="btn btn-secondary btn-sm" onClick={addLoanGivenRow} style={{ padding: '5px 10px', fontSize: '12px' }}>
-                <Plus size={13} /> {isBn ? 'খরচ যোগ করুন' : 'Add Loan Given'}
+              <button className="btn btn-secondary btn-sm" onClick={addLoanGivenRow} style={{ padding: '3px 9px', fontSize: '11px' }}>
+                <Plus size={12} /> {isBn ? 'খরচ যোগ করুন' : 'Add Loan Given'}
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px 38px', gap: '8px', fontSize: '11px', color: 'var(--text-faint)', fontWeight: '800', textTransform: 'uppercase' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 130px 32px', gap: '6px', fontSize: '10px', color: 'var(--text-faint)', fontWeight: '800', textTransform: 'uppercase' }}>
                 <span>{isBn ? 'বিবরণ (কাকে দেওয়া হয়েছে)' : 'Description / Recipient'}</span>
                 <span>{isBn ? 'টাকা (৳)' : 'Amount (৳)'}</span>
                 <span></span>
               </div>
               {loanGivenRows.map((row, idx) => (
-                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 140px 38px', gap: '8px' }}>
+                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 130px 32px', gap: '6px', alignItems: 'center' }}>
                   <input
                     type="text"
                     placeholder={isBn ? 'কাকে দেওয়া হয়েছে (নাম/বিবরণ)' : 'Person / Recipient Description'}
@@ -1018,7 +1007,7 @@ export default function MainSheetTab({
                         prev.map((item, i) => (i === idx ? { ...item, d: value } : item))
                       );
                     }}
-                    style={{ padding: '9px 12px' }}
+                    style={{ padding: '6px 10px', fontSize: '13px' }}
                   />
                   <input
                     type="number"
@@ -1030,11 +1019,11 @@ export default function MainSheetTab({
                         prev.map((item, i) => (i === idx ? { ...item, r: value } : item))
                       );
                     }}
-                    style={{ fontWeight: '700', fontFamily: 'var(--font-mono)', padding: '9px 12px' }}
+                    style={{ fontWeight: '700', fontFamily: 'var(--font-mono)', padding: '6px 10px', fontSize: '13px' }}
                   />
                   <button
-                    className="btn btn-danger btn-sm"
-                    style={{ padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    className="btn btn-soft-danger btn-sm"
+                    style={{ padding: '0', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     onClick={() => removeLoanGivenRow(idx)}
                   >
                     <Trash2 size={13} />
@@ -1046,13 +1035,13 @@ export default function MainSheetTab({
 
           {/* Expenses & Costs Card */}
 
-          <div className="glass-card" style={{ overflow: 'visible', zIndex: 20 }}>
+          <div className="glass-card" style={{ overflow: 'visible', zIndex: 20, padding: '18px 20px' }}>
             <div
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                marginBottom: '12px',
+                marginBottom: '14px',
               }}
             >
               <h3
@@ -1063,23 +1052,10 @@ export default function MainSheetTab({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
+                  margin: 0,
                 }}
               >
-                <span
-                  style={{
-                    width: '22px',
-                    height: '22px',
-                    borderRadius: '50%',
-                    background: 'rgba(255, 255, 255, 0.1)',
-                    color: 'var(--text-main)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '12px',
-                  }}
-                >
-                  4
-                </span>
+                <span className="step-badge">4</span>
                 {isBn
                   ? 'খরচের তালিকা (Today Expenses & Costs)'
                   : 'Daily Expenses / Costs'}
@@ -1088,7 +1064,7 @@ export default function MainSheetTab({
               <button
                 className="btn btn-secondary btn-sm"
                 onClick={addCostRow}
-                style={{ padding: '5px 10px', fontSize: '12px' }}
+                style={{ padding: '6px 12px', fontSize: '12px', borderRadius: '8px' }}
               >
                 <Plus size={13} /> {isBn ? 'খরচ যোগ করুন' : 'Add Expense'}
               </button>
@@ -1098,18 +1074,20 @@ export default function MainSheetTab({
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '110px 1fr 68px 88px 66px 85px 36px',
+                  gridTemplateColumns: '100px 1fr 62px 86px 64px 86px 34px',
                   gap: '8px',
-                  fontSize: '11px',
-                  color: 'var(--text-faint)',
+                  fontSize: '10.5px',
+                  color: 'var(--text-muted)',
                   fontWeight: '800',
+                  letterSpacing: '0.4px',
                   textTransform: 'uppercase',
+                  paddingBottom: '2px',
                 }}
               >
                 <span>{isBn ? 'কোচ নং' : 'Coach No'}</span>
                 <span>{isBn ? 'বিবরণ' : 'Description'}</span>
-                <span>{isBn ? 'পরিমাণ' : 'Qty'}</span>
-                <span>{isBn ? 'দর (৳)' : 'Rate (৳)'}</span>
+                <span style={{ textAlign: 'center' }}>{isBn ? 'পরিমাণ' : 'Qty'}</span>
+                <span style={{ textAlign: 'center' }}>{isBn ? 'দর (৳)' : 'Rate (৳)'}</span>
                 <span style={{ textAlign: 'center' }}>{isBn ? 'অনলাইন' : 'Online'}</span>
                 <span style={{ textAlign: 'right' }}>
                   {isBn ? 'মোট' : 'Total'}
@@ -1127,7 +1105,7 @@ export default function MainSheetTab({
                     key={idx}
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: '110px 1fr 68px 88px 66px 85px 36px',
+                      gridTemplateColumns: '100px 1fr 62px 86px 64px 86px 34px',
                       gap: '8px',
                       alignItems: 'center',
                     }}
@@ -1148,8 +1126,12 @@ export default function MainSheetTab({
                         }}
                         onChange={(e) => handleCoachNoChange(idx, e.target.value)}
                         style={{
-                          padding: '9px 10px',
+                          height: '36px',
+                          padding: '0 10px',
+                          fontSize: '13px',
+                          fontWeight: '600',
                           fontFamily: 'var(--font-mono)',
+                          borderRadius: '8px',
                           width: '100%',
                         }}
                       />
@@ -1239,7 +1221,7 @@ export default function MainSheetTab({
                           )
                         );
                       }}
-                      style={{ padding: '9px 10px' }}
+                      style={{ height: '36px', padding: '0 10px', fontSize: '13px', borderRadius: '8px' }}
                     />
 
                     <input
@@ -1257,9 +1239,12 @@ export default function MainSheetTab({
                         );
                       }}
                       style={{
+                        height: '36px',
                         textAlign: 'center',
                         fontWeight: '700',
-                        padding: '9px 6px',
+                        fontSize: '13px',
+                        padding: '0 6px',
+                        borderRadius: '8px',
                       }}
                     />
 
@@ -1276,10 +1261,13 @@ export default function MainSheetTab({
                         );
                       }}
                       style={{
-                        textAlign: 'right',
+                        height: '36px',
+                        textAlign: 'center',
                         fontWeight: '700',
+                        fontSize: '13px',
                         fontFamily: 'var(--font-mono)',
-                        padding: '9px 8px',
+                        padding: '0 8px',
+                        borderRadius: '8px',
                       }}
                     />
 
@@ -1288,9 +1276,10 @@ export default function MainSheetTab({
                       onClick={() => toggleRowOnline(idx)}
                       title={isBn ? 'অনলাইন হলে ৯০৳ কমবে' : 'Toggle Online (-৳90 line cost)'}
                       style={{
-                        padding: '8px 6px',
-                        fontSize: '11px',
-                        fontWeight: '800',
+                        height: '36px',
+                        padding: '0 8px',
+                        fontSize: '12px',
+                        fontWeight: '700',
                         borderRadius: '8px',
                         cursor: 'pointer',
                         border: row.isOnline
@@ -1298,11 +1287,14 @@ export default function MainSheetTab({
                           : '1px solid var(--border-subtle)',
                         background: row.isOnline
                           ? 'rgba(16, 185, 129, 0.16)'
-                          : 'rgba(255, 255, 255, 0.04)',
-                        color: row.isOnline ? 'var(--success)' : 'var(--text-faint)',
+                          : 'rgba(128, 128, 128, 0.08)',
+                        color: row.isOnline ? 'var(--success)' : 'var(--text-muted)',
                         transition: 'all 0.15s ease',
                         whiteSpace: 'nowrap',
                         textAlign: 'center',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
                     >
                       {row.isOnline ? (isBn ? 'অনলাইন' : 'Online') : (isBn ? 'অফ' : 'Off')}
@@ -1310,20 +1302,24 @@ export default function MainSheetTab({
 
                     <div
                       style={{
-                        fontSize: '13px',
+                        fontSize: '13.5px',
                         fontWeight: '800',
                         textAlign: 'right',
                         color: 'var(--text-main)',
                         fontFamily: 'var(--font-mono)',
+                        whiteSpace: 'nowrap',
                       }}
                     >
                       ৳ {rowTotal.toLocaleString()}
                     </div>
 
                     <button
-                      className="btn btn-danger btn-sm"
+                      className="btn btn-soft-danger btn-sm"
                       style={{
                         padding: '0',
+                        height: '36px',
+                        width: '34px',
+                        borderRadius: '8px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -1369,7 +1365,7 @@ export default function MainSheetTab({
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: 'var(--text-muted)' }}>{isBn ? 'লোন নেওয়া (জমা)' : 'Loan Taken'}</span>
-                <span style={{ fontWeight: '700', fontFamily: 'var(--font-mono)' }}>+ ৳ {totalPrev.toLocaleString()}</span>
+                <span style={{ fontWeight: '700', fontFamily: 'var(--font-mono)', color: 'var(--success)' }}>+ ৳ {totalPrev.toLocaleString()}</span>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '8px', color: 'var(--text-main)' }}>
@@ -1377,32 +1373,22 @@ export default function MainSheetTab({
                 <span style={{ fontWeight: '800', fontFamily: 'var(--font-mono)' }}>৳ {useableAmount.toLocaleString()}</span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-main)' }}>
-                <span style={{ fontWeight: '700' }}>{isBn ? 'লোন দেওয়া (খরচ)' : 'Loan Given'}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-muted)' }}>
+                <span>{isBn ? 'লোন দেওয়া (খরচ)' : 'Loan Given'}</span>
                 <span style={{ fontWeight: '700', fontFamily: 'var(--font-mono)' }}>- ৳ {totalLoanGiven.toLocaleString()}</span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-main)' }}>
-                <span style={{ fontWeight: '700' }}>{isBn ? 'দৈনিক খরচ' : 'Daily Costs'}</span>
-                <span style={{ fontWeight: '700', fontFamily: 'var(--font-mono)' }}>- ৳ {totalCost.toLocaleString()}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-muted)' }}>
+                <span>{isBn ? 'দৈনিক খরচ' : 'Daily Costs'}</span>
+                <span style={{ fontWeight: '700', fontFamily: 'var(--font-mono)', color: 'var(--danger)' }}>- ৳ {totalCost.toLocaleString()}</span>
               </div>
 
               {/* Target Deposit */}
-              <div
-                style={{
-                  background: 'var(--text-main)',
-                  color: 'var(--bg-primary)',
-                  borderRadius: '10px',
-                  padding: '12px',
-                  marginTop: '4px',
-                  textAlign: 'center',
-                  boxShadow: '0 4px 14px rgba(0,0,0,0.4)',
-                }}
-              >
-                <div style={{ fontSize: '11px', fontWeight: '800', opacity: 0.85, letterSpacing: '0.8px', textTransform: 'uppercase', marginBottom: '4px' }}>
+              <div className="deposit-callout">
+                <div style={{ fontSize: '11px', fontWeight: '800', opacity: 0.72, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '4px' }}>
                   {isBn ? 'জমা লক্ষ্য' : 'Deposit'}
                 </div>
-                <div style={{ fontSize: '24px', fontWeight: '900', fontFamily: 'var(--font-mono)' }}>
+                <div style={{ fontSize: '26px', fontWeight: '900', fontFamily: 'var(--font-mono)' }}>
                   ৳ {targetDeposit.toLocaleString()}
                 </div>
               </div>

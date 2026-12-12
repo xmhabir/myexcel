@@ -115,55 +115,35 @@ export default function Navbar({
         >
           <div
             style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '11px',
-              background: 'var(--text-main)',
+              width: '36px',
+              height: '36px',
+              borderRadius: '10px',
+              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--bg-primary)',
-              boxShadow: '0 4px 14px var(--accent-glow)',
+              color: '#ffffff',
+              boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
             }}
           >
-            <FileSpreadsheet size={20} strokeWidth={2.5} />
+            <FileSpreadsheet size={19} strokeWidth={2.5} />
           </div>
           <div>
-            <span style={{ fontSize: '18px', fontWeight: '900', letterSpacing: '0.3px', color: 'var(--accent)' }}>
+            <span style={{ fontSize: '18px', fontWeight: '900', letterSpacing: '0.2px', color: 'var(--text-main)' }}>
               My Excel
             </span>
           </div>
         </div>
 
-        {/* Navigation Tabs - High Performance, Zero Lag */}
-        <nav style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+        {/* Navigation Tabs - Centered Frosted Pill Bar */}
+        <nav className="nav-pill-track">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 onClick={item.onClick}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  padding: '8px 16px',
-                  borderRadius: '9999px',
-                  fontSize: '13px',
-                  fontWeight: '700',
-                  border: isActive
-                    ? '1px solid var(--accent)'
-                    : '1px solid transparent',
-                  background: isActive
-                    ? 'var(--accent)'
-                    : 'transparent',
-                  color: isActive
-                    ? 'var(--bg-primary)'
-                    : 'var(--text-muted)',
-                  cursor: 'pointer',
-                  boxShadow: isActive ? '0 2px 12px var(--accent-glow)' : 'none',
-                  transition: 'all 0.15s ease',
-                }}
+                className={`nav-pill-item${isActive ? ' active' : ''}`}
               >
                 {item.icon}
                 <span>{isBn ? item.labelBn : item.labelEn}</span>
@@ -214,17 +194,6 @@ export default function Navbar({
                 alt={user?.fullName}
                 style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }}
               />
-              <span
-                className="radar-dot"
-                style={{
-                  background: 'var(--success)',
-                  position: 'absolute',
-                  bottom: '0px',
-                  right: '0px',
-                  width: '6px',
-                  height: '6px',
-                }}
-              />
             </div>
             <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--text-main)' }}>
               {user?.fullName?.split(' ')[0]}
@@ -234,7 +203,7 @@ export default function Navbar({
           {/* Logout Button */}
           <button
             onClick={onLogout}
-            className="btn btn-danger btn-sm"
+            className="btn btn-soft-danger btn-sm"
             style={{ borderRadius: '9999px', padding: '6px 14px' }}
             title="Logout"
           >
