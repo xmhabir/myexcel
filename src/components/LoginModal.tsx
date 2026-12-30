@@ -52,7 +52,7 @@ export default function LoginModal({ onSuccess, lang }: LoginModalProps) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'radial-gradient(circle at center, #141416 0%, #0a0a0a 100%)',
+        background: 'transparent',
         padding: '20px',
       }}
     >

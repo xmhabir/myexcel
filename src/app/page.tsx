@@ -208,11 +208,13 @@ export default function Home() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'var(--bg-primary)',
+          background: 'transparent',
           color: 'var(--accent)',
           fontFamily: 'var(--font-main)',
           fontSize: '18px',
           fontWeight: '700',
+          position: 'relative',
+          zIndex: 1,
         }}
       >
         <div style={{ textAlign: 'center' }} suppressHydrationWarning>
@@ -238,7 +240,7 @@ export default function Home() {
 
       {/* When logged in, render main application */}
       {user && (
-        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
           {/* Top navigation */}
           <Navbar
             user={user}

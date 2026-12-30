@@ -122,6 +122,16 @@ body::before {
   z-index: 0;
 }
 
+/* Ambient Snowfall Background */
+.snowfall-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
@@ -733,11 +743,49 @@ input[type="number"] {
   background: rgba(0, 0, 0, 0.02);
 }
 
+/* Transparent Dashboard Surface (lets background & snowfall show through) */
+.transparent-card {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+.transparent-card .table-container {
+  background: transparent;
+}
+.transparent-card .custom-table th {
+  background: transparent;
+}
+[data-theme="light"] .transparent-card .custom-table th {
+  background: transparent;
+}
+.transparent-card input {
+  background: transparent;
+  box-shadow: none;
+}
+.transparent-card .custom-select-trigger {
+  background: transparent;
+  box-shadow: none;
+}
+.transparent-card .tally-chip {
+  background: transparent;
+}
+.transparent-card .deposit-callout {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.transparent-card .btn-secondary {
+  background: transparent;
+}
+
 /* Print Rules */
 #printArea {
   display: none;
 }
 @media print {
+  .snowfall-canvas {
+    display: none !important;
+  }
   html, body {
     height: 284mm !important;
     max-height: 284mm !important;

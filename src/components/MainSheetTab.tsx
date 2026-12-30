@@ -595,7 +595,7 @@ export default function MainSheetTab({
     >
       {/* Top Header Card with Integrated Shift & Location Details */}
       <div
-        className="glass-card"
+        className="glass-card transparent-card"
         style={{
           padding: '10px 16px',
           display: 'flex',
@@ -779,7 +779,7 @@ export default function MainSheetTab({
             paddingRight: '2px',
           }}
         >
-          <div className="glass-card" style={{ border: '1.5px solid var(--border-hover)', padding: '18px 16px' }}>
+          <div className="glass-card transparent-card" style={{ border: '1.5px solid var(--border-hover)', padding: '18px 16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '10px' }}>
               <div>
                 <h3 style={{ fontSize: '15px', fontWeight: '900', color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -804,7 +804,7 @@ export default function MainSheetTab({
             {/* Total Note Cash Callout Box */}
             <div
               style={{
-                background: 'rgba(128, 128, 128, 0.06)',
+                background: 'transparent',
                 border: '1px solid var(--border-subtle)',
                 borderRadius: '12px',
                 padding: '12px 14px',
@@ -835,7 +835,7 @@ export default function MainSheetTab({
                   <div
                     key={note}
                     style={{
-                      background: 'var(--bg-input)',
+                      background: 'transparent',
                       padding: '8px 10px',
                       borderRadius: '10px',
                       border: '1px solid var(--border-subtle)',
@@ -887,15 +887,12 @@ export default function MainSheetTab({
 
           {/* Today Total Sales Card (Sticky) */}
           <div
-            className="glass-card"
+            className="glass-card transparent-card"
             style={{
               padding: '10px 14px',
               position: 'sticky',
               top: '80px',
               zIndex: 25,
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
-              boxShadow: 'var(--shadow-card)',
               border: '1px solid var(--border-hover)',
             }}
           >
@@ -914,7 +911,7 @@ export default function MainSheetTab({
                 fontFamily: 'var(--font-mono)',
                 border: '1px solid var(--border-input)',
                 color: 'var(--text-main)',
-                background: 'var(--bg-input)',
+                background: 'transparent',
                 padding: '7px 12px',
                 borderRadius: '10px',
               }}
@@ -922,7 +919,7 @@ export default function MainSheetTab({
           </div>
 
           {/* Previous Amount (Income) Card */}
-          <div className="glass-card" style={{ padding: '10px 14px' }}>
+          <div className="glass-card transparent-card" style={{ padding: '10px 14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
               <h3 style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
                 <span className="step-badge">2</span>
@@ -978,7 +975,7 @@ export default function MainSheetTab({
           </div>
 
           {/* Loan Given (Expense) Card */}
-          <div className="glass-card" style={{ padding: '10px 14px' }}>
+          <div className="glass-card transparent-card" style={{ padding: '10px 14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
               <h3 style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
                 <span className="step-badge">3</span>
@@ -1035,7 +1032,7 @@ export default function MainSheetTab({
 
           {/* Expenses & Costs Card */}
 
-          <div className="glass-card" style={{ overflow: 'visible', zIndex: 20, padding: '18px 20px' }}>
+          <div className="glass-card transparent-card" style={{ overflow: 'visible', zIndex: 20, padding: '18px 20px' }}>
             <div
               style={{
                 display: 'flex',
@@ -1287,7 +1284,7 @@ export default function MainSheetTab({
                           : '1px solid var(--border-subtle)',
                         background: row.isOnline
                           ? 'rgba(16, 185, 129, 0.16)'
-                          : 'rgba(128, 128, 128, 0.08)',
+                          : 'transparent',
                         color: row.isOnline ? 'var(--success)' : 'var(--text-muted)',
                         transition: 'all 0.15s ease',
                         whiteSpace: 'nowrap',
@@ -1348,7 +1345,7 @@ export default function MainSheetTab({
             gap: '12px',
           }}
         >
-          <div className="glass-card" style={{ padding: '16px' }}>
+          <div className="glass-card transparent-card" style={{ padding: '16px' }}>
 
             {/* Header — minimal */}
             <p style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-faint)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '14px' }}>

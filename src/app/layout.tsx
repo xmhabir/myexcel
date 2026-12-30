@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import Snowfall from '@/components/Snowfall';
 
 export const metadata: Metadata = {
   title: 'My Excel',
@@ -13,7 +14,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="bn" data-theme="dark" suppressHydrationWarning>
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        <Snowfall />
+        {children}
+      </body>
     </html>
   );
 }

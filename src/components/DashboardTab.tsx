@@ -187,7 +187,7 @@ export default function DashboardTab({
       {/* KPI Cards Grid with Staggered Motion */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
         {/* Total Sales */}
-        <motion.div whileHover={{ y: -3 }} className="glass-card" style={{ padding: '12px 16px' }}>
+        <motion.div whileHover={{ y: -3 }} className="glass-card transparent-card" style={{ padding: '12px 16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
             <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
               {isBn ? 'মোট বিক্রয়' : 'Total Sales'}
@@ -205,7 +205,7 @@ export default function DashboardTab({
         </motion.div>
 
         {/* Total Due */}
-        <motion.div whileHover={{ y: -3 }} className="glass-card" style={{ padding: '12px 16px', border: '1px solid rgba(244, 63, 94, 0.35)', boxShadow: '0 8px 20px -8px var(--danger-glow)' }}>
+        <motion.div whileHover={{ y: -3 }} className="glass-card transparent-card" style={{ padding: '12px 16px', border: '1px solid rgba(244, 63, 94, 0.35)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
             <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--danger)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
               {isBn ? 'মোট বকেয়া (DUE)' : 'Total Due Balance'}
@@ -223,7 +223,7 @@ export default function DashboardTab({
         </motion.div>
 
         {/* Total Cost */}
-        <motion.div whileHover={{ y: -3 }} className="glass-card" style={{ padding: '12px 16px' }}>
+        <motion.div whileHover={{ y: -3 }} className="glass-card transparent-card" style={{ padding: '12px 16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
             <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--warning)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
               {isBn ? 'মোট খরচ (Cost)' : 'Total Expenses'}
@@ -241,7 +241,7 @@ export default function DashboardTab({
         </motion.div>
 
         {/* Total Cash in Hand */}
-        <motion.div whileHover={{ y: -3 }} className="glass-card" style={{ padding: '12px 16px', border: '1px solid rgba(16, 185, 129, 0.35)', boxShadow: '0 8px 20px -8px var(--success-glow)' }}>
+        <motion.div whileHover={{ y: -3 }} className="glass-card transparent-card" style={{ padding: '12px 16px', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
             <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--success)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
               {isBn ? 'মোট ক্যাশ জমা' : 'Total Cash in Hand'}
@@ -287,7 +287,7 @@ export default function DashboardTab({
       </div>
 
       {/* Recent History Table */}
-      <div className="glass-card">
+      <div className="glass-card transparent-card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '18px' }}>
           <div>
             <h3 style={{ fontSize: '18px', fontWeight: '900', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
